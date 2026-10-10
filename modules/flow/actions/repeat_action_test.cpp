@@ -116,11 +116,11 @@ TEST(RepeatAction, FunctionActionForeverNoBreak) {
     loop->exitLoop(std::chrono::milliseconds(1000));
     loop->runLoop();
 
-    repeat_action.stop();
+    repeat_action.forceStop();
 
     EXPECT_FALSE(is_finished);
     EXPECT_GT(loop_times, 1000);
-    EXPECT_EQ(repeat_action.state(), Action::State::kStoped);
+    EXPECT_EQ(repeat_action.state(), Action::State::kStopped);
 }
 
 /**
@@ -229,7 +229,7 @@ TEST(RepeatAction, FinishPause) {
         timer_pool.doAfter(std::chrono::milliseconds(1), [&] {
             //! 同时发生动作结束与动作暂停的事件
             dummy_action->emitFinish(true);
-            repeat_action.pause();
+            repeat_action.forcePause();
         });
         timer_pool.doAfter(std::chrono::milliseconds(10), [&] {
             do_resume = true;

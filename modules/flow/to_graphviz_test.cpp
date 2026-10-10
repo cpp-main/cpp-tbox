@@ -84,6 +84,47 @@ TEST(ToGraphviz, ActionJson) {
     delete seq_action;
 }
 
+//! 验证 pausing/paused/stopping/stopped 四种状态的展示：
+//! 过渡态（pausing/stopping）用「点线边框」表达「进行中」，终态（paused/stopped）用「实线」；过渡态与终态同色
+TEST(ToGraphviz, ActionStatePausingAndStopping) {
+    auto loop = event::Loop::New();
+    SetScopeExitAction([loop] { delete loop; });
+
+    //! pausing（暂停中，过渡态）——浅蓝 + 点线边框
+    DummyAction pausing_action(*loop);
+    pausing_action.start();
+    pausing_action.requestPause();
+    auto gv = ToGraphviz(&pausing_action);
+    EXPECT_NE(gv.find(R"(fillcolor="lightblue")"), std::string::npos);
+    EXPECT_NE(gv.find(R"(style="filled,dotted")"), std::string::npos);
+
+    //! paused（已暂停，终态）——浅蓝 + 实线（无点线）
+    DummyAction paused_action(*loop);
+    paused_action.start();
+    paused_action.requestPause();
+    paused_action.emitPauseConfirm();
+    gv = ToGraphviz(&paused_action);
+    EXPECT_NE(gv.find(R"(fillcolor="lightblue")"), std::string::npos);
+    EXPECT_EQ(gv.find(R"(style="filled,dotted")"), std::string::npos);
+
+    //! stopping（停止中，过渡态）——灰 + 点线边框
+    DummyAction stopping_action(*loop);
+    stopping_action.start();
+    stopping_action.requestStop();
+    gv = ToGraphviz(&stopping_action);
+    EXPECT_NE(gv.find(R"(fillcolor="gray")"), std::string::npos);
+    EXPECT_NE(gv.find(R"(style="filled,dotted")"), std::string::npos);
+
+    //! stopped（已停止，终态）——灰 + 实线（无点线）
+    DummyAction stopped_action(*loop);
+    stopped_action.start();
+    stopped_action.requestStop();
+    stopped_action.emitStopConfirm();
+    gv = ToGraphviz(&stopped_action);
+    EXPECT_NE(gv.find(R"(fillcolor="gray")"), std::string::npos);
+    EXPECT_EQ(gv.find(R"(style="filled,dotted")"), std::string::npos);
+}
+
 TEST(ToGraphviz, StateMachineJson)
 {
     using SM = StateMachine;

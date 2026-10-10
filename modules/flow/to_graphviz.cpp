@@ -54,10 +54,14 @@ int ActionJsonToGraphviz(const Json &js, std::ostringstream &oss)
             oss << R"(fillcolor="red",)";
     } else if (state == "running") {
         oss << R"(fillcolor="orange",)";
-    } else if (state == "stoped") {
-        oss << R"(fillcolor="gray",)";
-    } else if (state == "pause") {
+    } else if (state == "pausing") {
+        oss << R"(fillcolor="lightblue",style="filled,dotted",)";
+    } else if (state == "paused") {
         oss << R"(fillcolor="lightblue",)";
+    } else if (state == "stopping") {
+        oss << R"(fillcolor="gray",style="filled,dotted",)";
+    } else if (state == "stopped") {
+        oss << R"(fillcolor="gray",)";
     } else if (state == "idle") {
         oss << R"(fillcolor="white",)";
     } else {

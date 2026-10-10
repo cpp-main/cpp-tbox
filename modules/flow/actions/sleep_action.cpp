@@ -65,18 +65,34 @@ void SleepAction::onStart() {
     timer_->enable();
 }
 
-void SleepAction::onStop() {
+void SleepAction::onForceStop() {
     timer_->disable();
-    Action::onStop();
+    Action::onForceStop();
 }
 
-void SleepAction::onPause() {
+void SleepAction::onRequestStop() {
+    Action::onRequestStop();
+    timer_->disable();
+    confirmStopped();
+}
+
+void SleepAction::onForcePause() {
     //! 计算剩余时长，并保存到 remain_time_span_ 中
     auto now = std::chrono::steady_clock::now();
     remain_time_span_ = std::chrono::duration_cast<std::chrono::milliseconds>(finish_time_ - now);
 
     timer_->disable();
-    Action::onPause();
+    Action::onForcePause();
+}
+
+void SleepAction::onRequestPause() {
+    Action::onRequestPause();
+    //! 计算剩余时长，并保存到 remain_time_span_ 中
+    auto now = std::chrono::steady_clock::now();
+    remain_time_span_ = std::chrono::duration_cast<std::chrono::milliseconds>(finish_time_ - now);
+
+    timer_->disable();
+    confirmPaused();
 }
 
 void SleepAction::onResume() {

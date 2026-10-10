@@ -66,11 +66,11 @@ bool Action::start() {
     return true;
 
   if (state_ != State::kIdle) {
-    LogWarn("not allow %d:%s[%s]", id_, type_.c_str(), label_.c_str());
+    LogWarn("not allow %d:%s[%s] in state", id_, type_.c_str(), label_.c_str(), ToString(state_).c_str());
     return false;
   }
 
-  auto last_state = state_;
+  state_ = State::kRunning;
 
   LogDbg("start action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
 
@@ -81,54 +81,96 @@ bool Action::start() {
   if (!is_base_func_invoked_)
     LogWarn("%d:%s[%s] didn't invoke base func", id_, type_.c_str(), label_.c_str());
 
-  if (last_state == state_) {
+  //! 判定状态有没有在 onStart() 中被修改，如果没有才执行
+  //! 防止在 onStart() 中直接 finish() 的情况
+  if (state_ == State::kRunning) {
     if (timer_ev_ != nullptr)
       timer_ev_->enable();
-
-    state_ = State::kRunning;
   }
+
   return true;
 }
 
-bool Action::pause() {
+void Action::forcePause() {
   if (state_ == State::kPaused)
-    return true;
+    return;
 
-  if (state_ != State::kRunning) {
-    LogWarn("not allow %d:%s[%s]", id_, type_.c_str(), label_.c_str());
-    return false;
+  if (state_ != State::kRunning && state_ != State::kPausing) {
+    LogWarn("not allow %d:%s[%s] in state", id_, type_.c_str(), label_.c_str(), ToString(state_).c_str());
+    return;
   }
 
-  auto last_state = state_;
+  LogDbg("force pause action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
 
-  LogDbg("pause action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
+  state_ = State::kPaused;
 
   is_base_func_invoked_ = false;
 
-  onPause();
+  onForcePause();
 
   if (!is_base_func_invoked_)
     LogWarn("%d:%s[%s] didn't invoke base func", id_, type_.c_str(), label_.c_str());
 
-  if (last_state == state_) {
+  if (state_ == State::kPaused) {
     if (timer_ev_ != nullptr)
       timer_ev_->disable();
-
-    state_ = State::kPaused;
   }
+}
+
+bool Action::requestPause() {
+  if (state_ == State::kPausing)
+    return true;
+
+  if (state_ != State::kRunning) {
+    LogWarn("not allow %d:%s[%s] in state", id_, type_.c_str(), label_.c_str(), ToString(state_).c_str());
+    return false;
+  }
+
+  LogDbg("request pause action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
+
+  state_ = State::kPausing;
+
+  is_base_func_invoked_ = false;
+
+  onRequestPause();
+
+  if (!is_base_func_invoked_)
+    LogWarn("%d:%s[%s] didn't invoke base func", id_, type_.c_str(), label_.c_str());
+
   return true;
+}
+
+void Action::confirmPaused() {
+  if (state_ != State::kPausing) {
+    LogWarn("not allow %d:%s[%s] in state", id_, type_.c_str(), label_.c_str(), ToString(state_).c_str());
+    return;
+  }
+
+  LogDbg("confirm paused action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
+
+  state_ = State::kPaused;
+
+  if (timer_ev_ != nullptr)
+    timer_ev_->disable();
+
+  onConfirmPaused();
+
+  if (paused_cb_) {
+    paused_cb_run_id_ = loop_.runNext(paused_cb_, std::string("Action::paused"));
+  }
 }
 
 bool Action::resume() {
   if (state_ == State::kRunning)
     return true;
 
-  if (state_ != State::kPaused) {
-    LogWarn("not allow %d:%s[%s]", id_, type_.c_str(), label_.c_str());
+  if (state_ != State::kPaused &&
+      state_ != State::kPausing) {
+    LogWarn("not allow %d:%s[%s] in state", id_, type_.c_str(), label_.c_str(), ToString(state_).c_str());
     return false;
   }
 
-  auto last_state = state_;
+  state_ = State::kRunning;
 
   LogDbg("resume action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
 
@@ -139,83 +181,134 @@ bool Action::resume() {
   if (!is_base_func_invoked_)
     LogWarn("%d:%s[%s] didn't invoke base func", id_, type_.c_str(), label_.c_str());
 
-  if (last_state == state_) {
+  if (state_ == State::kRunning) {
     if (timer_ev_ != nullptr)
       timer_ev_->enable();
 
-    state_ = State::kRunning;
   }
   return true;
 }
 
-bool Action::stop() {
-  if (!isUnderway())
-    return true;
+void Action::forceStop() {
+  if (state_ == State::kIdle ||
+      state_ == State::kFinished ||
+      state_ == State::kStopped)
+    return;
 
-  LogDbg("stop action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
+  LogDbg("force stop action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
 
-  state_ = State::kStoped;
+  state_ = State::kStopped;
 
   if (timer_ev_ != nullptr)
     timer_ev_->disable();
 
   is_base_func_invoked_ = false;
 
-  onStop();
+  onForceStop();
 
   if (!is_base_func_invoked_)
     LogWarn("%d:%s[%s] didn't invoke base func", id_, type_.c_str(), label_.c_str());
 
   onFinal();
+}
+
+bool Action::requestStop() {
+  if (state_ == State::kIdle ||
+      state_ == State::kFinished ||
+      state_ == State::kStopped)
+    return false;
+
+  if (state_ == State::kStopping)
+    return true;
+
+  LogDbg("request stop action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
+
+  state_ = State::kStopping;
+
+  if (timer_ev_ != nullptr)
+    timer_ev_->disable();
+
+  is_base_func_invoked_ = false;
+
+  onRequestStop();
+
+  if (!is_base_func_invoked_)
+    LogWarn("%d:%s[%s] didn't invoke base func", id_, type_.c_str(), label_.c_str());
 
   return true;
 }
 
+void Action::confirmStopped() {
+  if (state_ != State::kStopping) {
+    LogWarn("not allow %d:%s[%s] in state", id_, type_.c_str(), label_.c_str(), ToString(state_).c_str());
+    return;
+  }
+
+  LogDbg("confirm stoped action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
+
+  state_ = State::kStopped;
+
+  if (timer_ev_ != nullptr)
+    timer_ev_->disable();
+
+  is_base_func_invoked_ = false;
+
+  onConfirmStopped();
+
+  if (stoped_cb_) {
+    stoped_cb_run_id_ = loop_.runNext(stoped_cb_, std::string("Action::stoped"));
+  }
+
+  onFinal();
+}
+
 bool Action::finish(bool is_succ, const Reason &why, const Trace &trace) {
-  if (state_ != State::kFinished && state_ != State::kStoped) {
-    LogDbg("action %d:%s[%s] finished, is_succ: %s", id_, type_.c_str(), label_.c_str(),
-           (is_succ? "succ" : "fail"));
-
-    state_ = State::kFinished;
-
-    if (timer_ev_ != nullptr)
-      timer_ev_->disable();
-
-    is_base_func_invoked_ = false;
-
-    onFinished(is_succ, why, trace);
-
-    if (!is_base_func_invoked_)
-      LogWarn("%d:%s[%s] didn't invoke base func", id_, type_.c_str(), label_.c_str());
-
-    onFinal();
-    return true;
-
-  } else {
-    LogWarn("not allow %d:%s[%s]", id_, type_.c_str(), label_.c_str());
+  //! 仅允许在 Running, Pausing, Paused 下操作
+  if (state_ != State::kRunning &&
+      state_ != State::kPausing &&
+      state_ != State::kPaused) {
+    LogWarn("not allow %d:%s[%s] in state", id_, type_.c_str(), label_.c_str(), ToString(state_).c_str());
     return false;
   }
+
+  LogDbg("action %d:%s[%s] finished, is_succ: %s",
+         id_, type_.c_str(), label_.c_str(), (is_succ? "succ" : "fail"));
+
+  state_ = State::kFinished;
+
+  if (timer_ev_ != nullptr)
+    timer_ev_->disable();
+
+  is_base_func_invoked_ = false;
+
+  onFinished(is_succ, why, trace);
+
+  if (!is_base_func_invoked_)
+    LogWarn("%d:%s[%s] didn't invoke base func", id_, type_.c_str(), label_.c_str());
+
+  onFinal();
+  return true;
 }
 
 bool Action::block(const Reason &why, const Trace &trace) {
-  if (state_ != State::kFinished && state_ != State::kStoped) {
-    LogDbg("action %d:%s[%s] blocked", id_, type_.c_str(), label_.c_str());
-
-    state_ = State::kPaused;
-
-    is_base_func_invoked_ = false;
-
-    onBlock(why, trace);
-
-    if (!is_base_func_invoked_)
-      LogWarn("%d:%s[%s] didn't invoke base func", id_, type_.c_str(), label_.c_str());
-
-    return true;
-
-  } else {
-    LogWarn("not allow %d:%s[%s]", id_, type_.c_str(), label_.c_str());
+  //! 仅允许在 Running 状态操作
+  if (state_ != State::kRunning) {
+    LogWarn("not allow %d:%s[%s] in state", id_, type_.c_str(), label_.c_str(), ToString(state_).c_str());
     return false;
   }
+
+  LogDbg("action %d:%s[%s] blocked", id_, type_.c_str(), label_.c_str());
+
+  state_ = State::kPaused;
+
+  is_base_func_invoked_ = false;
+
+  onBlock(why, trace);
+
+  if (!is_base_func_invoked_)
+    LogWarn("%d:%s[%s] didn't invoke base func", id_, type_.c_str(), label_.c_str());
+
+  return true;
 }
 
 void Action::process(const Json &js_process, const Trace &trace) {
@@ -287,11 +380,15 @@ void Action::resetTimeout() {
 
 void Action::onStart() { is_base_func_invoked_ = true; }
 
-void Action::onPause() { is_base_func_invoked_ = true; }
+void Action::onForcePause() { is_base_func_invoked_ = true; }
+
+void Action::onRequestPause() { is_base_func_invoked_ = true; }
 
 void Action::onResume() { is_base_func_invoked_ = true; }
 
-void Action::onStop() { is_base_func_invoked_ = true; }
+void Action::onForceStop() { is_base_func_invoked_ = true; }
+
+void Action::onRequestStop() { is_base_func_invoked_ = true; }
 
 void Action::onReset() { is_base_func_invoked_ = true; }
 
@@ -332,6 +429,16 @@ void Action::cancelDispatchedCallback() {
   if (block_cb_run_id_ != 0) {
     loop_.cancel(block_cb_run_id_);
     block_cb_run_id_ = 0;
+  }
+
+  if (paused_cb_run_id_ != 0) {
+    loop_.cancel(paused_cb_run_id_);
+    paused_cb_run_id_ = 0;
+  }
+
+  if (stoped_cb_run_id_ != 0) {
+    loop_.cancel(stoped_cb_run_id_);
+    stoped_cb_run_id_ = 0;
   }
 }
 
@@ -379,7 +486,7 @@ Action::Who& Action::Who::operator = (const Who &other) {
 }
 
 std::string ToString(Action::State state) {
-  const char *tbl[] = { "idle", "running", "pausing", "paused", "finished", "stoping", "stoped" };
+  const char *tbl[] = { "idle", "running", "pausing", "paused", "finished", "stopping", "stopped" };
   auto index = static_cast<size_t>(state);
   if (index < NUMBER_OF_ARRAY(tbl))
     return tbl[index];

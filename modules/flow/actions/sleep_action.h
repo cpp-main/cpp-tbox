@@ -39,8 +39,10 @@ class SleepAction : public Action {
 
   protected:
     virtual void onStart() override;
-    virtual void onStop() override;
-    virtual void onPause() override;
+    virtual void onForceStop() override;
+    virtual void onRequestStop() override;
+    virtual void onForcePause() override;
+    virtual void onRequestPause() override;
     virtual void onResume() override;
     virtual void onReset() override;
 

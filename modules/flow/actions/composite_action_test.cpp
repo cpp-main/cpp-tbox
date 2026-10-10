@@ -70,7 +70,7 @@ TEST(CompositeAction, Basic) {
     loop->exitLoop(std::chrono::milliseconds(1010));
     loop->runLoop();
 
-    action.stop();
+    action.forceStop();
     EXPECT_GE(action.count(), 10);
     loop->cleanup();
 }
@@ -98,7 +98,7 @@ TEST(CompositeAction, ParentFinishBeforeChild) {
     loop->runLoop();
 
     EXPECT_EQ(action.state(), Action::State::kFinished);
-    EXPECT_EQ(sleep_action->state(), Action::State::kStoped);
+    EXPECT_EQ(sleep_action->state(), Action::State::kStopped);
 }
 
 TEST(CompositeAction, ChildBlock) {

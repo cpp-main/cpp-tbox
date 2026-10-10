@@ -71,7 +71,7 @@ bool SerialAssembleAction::startThisAction(Action *action)
 void SerialAssembleAction::stopCurrAction()
 {
     if (curr_action_ != nullptr) {
-        curr_action_->stop();
+        curr_action_->forceStop();
         curr_action_ = nullptr;
     }
 }
@@ -109,12 +109,30 @@ void SerialAssembleAction::onLastChildFinished(bool is_succ, const Reason &reaso
     //! 其它状态，如已结束或停止，则不处理
 }
 
-void SerialAssembleAction::onPause()
+void SerialAssembleAction::onForcePause()
 {
     if (curr_action_ != nullptr)
-        curr_action_->pause();
+        curr_action_->forcePause();
 
-    AssembleAction::onPause();
+    AssembleAction::onForcePause();
+}
+
+void SerialAssembleAction::onRequestPause()
+{
+    Action::onRequestPause();
+
+    //! 没有子 action 或 未运行，则直接暂停
+    if (curr_action_ == nullptr || !curr_action_->isUnderway() ||
+        curr_action_->state() == State::kPaused) {
+        confirmPaused();
+        return;
+    }
+
+    if (curr_action_->state() == State::kPausing)
+        return;
+
+    curr_action_->setPausedCallback(std::bind(&SerialAssembleAction::onChildPaused, this));
+    curr_action_->requestPause();
 }
 
 void SerialAssembleAction::onResume()
@@ -132,12 +150,48 @@ void SerialAssembleAction::onResume()
     }
 }
 
-void SerialAssembleAction::onStop()
+void SerialAssembleAction::onForceStop()
 {
     stopCurrAction();
     child_finish_func_ = nullptr;
 
-    AssembleAction::onStop();
+    AssembleAction::onForceStop();
+}
+
+void SerialAssembleAction::onRequestStop()
+{
+    Action::onRequestStop();
+
+    //! 没有子 action 或 未运行，则直接停止
+    if (curr_action_ == nullptr || !curr_action_->isUnderway()) {
+        confirmStopped();
+        return;
+    }
+
+    if (curr_action_->state() == State::kStopping)
+        return;
+
+    curr_action_->setStopedCallback(std::bind(&SerialAssembleAction::onChildStopped, this));
+    curr_action_->requestStop();
+}
+
+void SerialAssembleAction::onChildStopped()
+{
+    if (curr_action_ != nullptr) {
+        curr_action_->setStopedCallback(nullptr);
+        curr_action_ = nullptr;
+        if (state() == State::kStopping)
+            confirmStopped();
+    }
+}
+
+void SerialAssembleAction::onChildPaused()
+{
+    if (curr_action_ != nullptr) {
+        curr_action_->setPausedCallback(nullptr);
+        if (state() == State::kPausing)
+            confirmPaused();
+    }
 }
 
 void SerialAssembleAction::onReset()

@@ -236,10 +236,10 @@ TEST(SwitchAction, PauseResume) {
     //! 当switch被启动时，则暂停
     switch_action->setStartCallback([&] {
         switch_action_start = true;
-        loop->runNext([&] { action.pause(); });
+        loop->runNext([&] { action.forcePause(); });
     });
     //! 当switch被暂停时，则恢复
-    switch_action->setPauseCallback([&] {
+    switch_action->setForcePauseCallback([&] {
         switch_action_pause = true;
         loop->runNext([&] { action.resume();});
     });
@@ -256,10 +256,10 @@ TEST(SwitchAction, PauseResume) {
     //! 当case被启动时，则暂停
     case_action->setStartCallback([&] {
         case_action_start = true;
-        loop->runNext([&] { action.pause(); });
+        loop->runNext([&] { action.forcePause(); });
     });
     //! 当case被暂停时，则恢复
-    case_action->setPauseCallback([&] {
+    case_action->setForcePauseCallback([&] {
         case_action_pause = true;
         loop->runNext([&] { action.resume(); });
     });
@@ -314,10 +314,10 @@ TEST(SwitchAction, StopOnSwitch) {
     //! 当switch被启动时，则停止
     switch_action->setStartCallback([&] {
         switch_action_start = true;
-        loop->runNext([&] { action.stop(); });
+        loop->runNext([&] { action.forceStop(); });
     });
     //! 当switch被停止时，则中断Loop
-    switch_action->setStopCallback([&] {
+    switch_action->setForceStopCallback([&] {
         switch_action_stop = true;
         loop->exitLoop(std::chrono::milliseconds(1));
     });
@@ -362,10 +362,10 @@ TEST(SwitchAction, StopOnDefault) {
     //! 当default被启动时，则停止
     default_action->setStartCallback([&] {
         default_action_start = true;
-        loop->runNext([&] { action.stop(); });
+        loop->runNext([&] { action.forceStop(); });
     });
     //! 当default被停止时，则中断Loop
-    default_action->setStopCallback([&] {
+    default_action->setForceStopCallback([&] {
         default_action_stop = true;
         loop->exitLoop(std::chrono::milliseconds(1));
     });
@@ -416,7 +416,7 @@ TEST(SwitchAction, FinishPauseOnSwitch) {
         timer_pool.doAfter(std::chrono::milliseconds(1), [&] {
             //! 同时发生动作结束与动作暂停的事件
             switch_action->emitFinish(true, Action::Reason("case:A"));
-            action.pause();
+            action.forcePause();
         });
         timer_pool.doAfter(std::chrono::milliseconds(10), [&] {
             do_resume = true;

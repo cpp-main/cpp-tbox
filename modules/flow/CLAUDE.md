@@ -14,7 +14,7 @@
 | 文件 | 说明 |
 |------|------|
 | `state_machine.h` | `StateMachine` 多层级有限状态机（`newState`/`addRoute`/`addEvent`，enter/exit 动作、guard/event 函数） |
-| `action.h` | `Action` 动作基类（状态 `State`、结果 `Result`、原因 `Reason`，支持进度上报 `process()`，可配置 `Variables`） |
+| `action.h` | `Action` 动作基类（状态 `State`、结果 `Result`、原因 `Reason`，支持进度上报 `process()`；停止/暂停分「请求(requestStop/requestPause)/强制(forceStop/forcePause)」两种模式，可配置 `Variables`） |
 | `action_executor.h` | `ActionExecutor` 动作执行器（`append()` 按优先级排队执行） |
 | `event.h` | `Event` 事件结构（`id` + `extra` 指针） |
 | `event_publisher.h` / `event_subscriber.h` | 事件发布/订阅接口 |
@@ -28,6 +28,15 @@
 - 基础：`function_action`、`sleep_action`、`dummy_action`、`succ_fail_action`
 - 组合/包装：`assemble_action`、`composite_action`、`wrapper_action`
 - 扩展：`event_action`、`execute_cmd_action`、`execute_in_thread_action`
+
+## 停止与暂停机制
+
+`Action` 的停止与暂停都区分「请求（request）」与「强制（force）」两种模式：
+
+- **请求**（`requestStop()` / `requestPause()`）：温和操作，先进入过渡态 `kStopping` / `kPausing`，等动作**真正**停止/暂停后（由子类或容器调用受保护的 `confirmStopped()` / `confirmPaused()`）才进入 `kStopped` / `kPaused`，并通过 `setStopedCallback()` / `setPausedCallback()` 通知上层。返回 `bool`：`true` 表示已进入（或已在）过渡态，`false` 为无效操作。
+- **强制**（`forceStop()` / `forcePause()`）：立即进入 `kStopped` / `kPaused`，无回调通知。
+- 组合动作（`SerialAssembleAction` / `ParallelAction`）会把 request/force 操作传播给子动作，并**等待所有子动作确认后才上报**自身状态；`ParallelAction` 在子动作 `block`/提前结束（`kAnySucc`/`kAnyFail`）时，也会用 `requestPause()`/`requestStop()` 温和地暂停/停止其它子动作，待它们确认后再上报 `block`/`finish`。
+- 过渡态下的操作语义：`kPausing` 时收到 `resume()`/`forcePause()` 会恢复/立即暂停；`kPausing` 时收到 `requestStop()`/`forceStop()` 会转入停止流程；`kStopping` 时 `forcePause()`/`requestPause()`/`resume()`/`start()` 均不响应，仅 `forceStop()` 可立即置 `kStopped`。
 
 ## 注意事项
 

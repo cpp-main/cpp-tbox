@@ -61,7 +61,18 @@ void ExecuteCmdAction::onStart() {
                 if (ltw) {
                     std_output_ = tmp->std_output;
                     reture_code_ = tmp->return_code;
-                    finish(tmp->succ);
+
+                    auto s = state();
+                    if (s == State::kRunning) {
+                        finish(tmp->succ);
+                    } else if (s == State::kStopping) {
+                        confirmStopped();
+                    } else if (s == State::kPausing) {
+                        confirmPaused();
+                    } else {
+                        LogNotice("action %d:%s[%s] done, but state:%s",
+                                  id(), type().c_str(), label().c_str(), ToString(s).c_str());
+                    }
                 } else {
                     LogWarn("ExecuteCmdAction object lifetime end");
                 }
@@ -74,17 +85,52 @@ void ExecuteCmdAction::onStart() {
     }
 }
 
-void ExecuteCmdAction::onStop() {
+void ExecuteCmdAction::onForceStop() {
     auto result = thread_executor_.cancel(task_token_);
-    if (result != eventx::ThreadExecutor::CancelResult::kExecuting)
+    if (result == eventx::ThreadExecutor::CancelResult::kExecuting)
         LogWarn("action %d:%s[%s] stop fail, cmd: '%s'", id(), type().c_str(), label().c_str(), cmd_.c_str());
 
-    Action::onStop();
+    Action::onForceStop();
 }
 
-void ExecuteCmdAction::onPause() {
-    LogWarn("action %d:%s[%s] can't pause", id(), type().c_str(), label().c_str());
-    Action::onPause();
+void ExecuteCmdAction::onRequestStop() {
+    Action::onRequestStop();
+
+    auto result = thread_executor_.cancel(task_token_);
+    if (result == eventx::ThreadExecutor::CancelResult::kSuccess ||
+        result == eventx::ThreadExecutor::CancelResult::kNotFound ||
+        result == eventx::ThreadExecutor::CancelResult::kCleanup) {
+        confirmStopped();
+
+    } else if (result != eventx::ThreadExecutor::CancelResult::kExecuting) {
+        //! do nothing
+        LogNotice("action %d:%s[%s] stop fail, it is executing, cmd: '%s'",
+                  id(), type().c_str(), label().c_str(), cmd_.c_str());
+    }
+}
+
+void ExecuteCmdAction::onForcePause() {
+    auto result = thread_executor_.cancel(task_token_);
+    if (result == eventx::ThreadExecutor::CancelResult::kExecuting)
+        LogWarn("action %d:%s[%s] pause fail, it is executing, cmd: '%s'", id(), type().c_str(), label().c_str(), cmd_.c_str());
+
+    Action::onForcePause();
+}
+
+void ExecuteCmdAction::onRequestPause() {
+    Action::onRequestPause();
+
+    auto result = thread_executor_.cancel(task_token_);
+    if (result == eventx::ThreadExecutor::CancelResult::kSuccess ||
+        result == eventx::ThreadExecutor::CancelResult::kNotFound ||
+        result == eventx::ThreadExecutor::CancelResult::kCleanup) {
+        confirmPaused();
+
+    } else if (result != eventx::ThreadExecutor::CancelResult::kExecuting) {
+        //! do nothing
+        LogNotice("action %d:%s[%s] pause fail, it is executing, cmd: '%s'",
+                  id(), type().c_str(), label().c_str(), cmd_.c_str());
+    }
 }
 
 void ExecuteCmdAction::onResume() {

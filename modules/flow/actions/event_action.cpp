@@ -28,7 +28,9 @@ EventAction::EventAction(event::Loop &loop, const std::string &type, EventPublis
 { }
 
 EventAction::~EventAction() {
-    if (state() == State::kRunning)
+    if (state() == State::kRunning ||
+        state() == State::kPausing ||
+        state() == State::kStopping)
         pub_.unsubscribe(this);
 }
 
@@ -37,14 +39,14 @@ void EventAction::onStart() {
     pub_.subscribe(this);
 }
 
-void EventAction::onStop() {
+void EventAction::onForceStop() {
     pub_.unsubscribe(this);
-    Action::onStop();
+    Action::onForceStop();
 }
 
-void EventAction::onPause() {
+void EventAction::onForcePause() {
     pub_.unsubscribe(this);
-    Action::onPause();
+    Action::onForcePause();
 }
 
 void EventAction::onBlock(const Reason &why, const Trace &trace) {
@@ -60,6 +62,14 @@ void EventAction::onResume() {
 void EventAction::onReset() {
     pub_.unsubscribe(this);
     Action::onReset();
+}
+
+void EventAction::onConfirmPaused() {
+    pub_.unsubscribe(this);
+}
+
+void EventAction::onConfirmStopped() {
+    pub_.unsubscribe(this);
 }
 
 void EventAction::onFinished(bool is_succ, const Reason &why, const Trace &trace) {

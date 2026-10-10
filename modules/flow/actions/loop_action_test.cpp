@@ -72,7 +72,7 @@ TEST(LoopAction, FunctionActionForever) {
     loop_action.start();
     loop->exitLoop(std::chrono::milliseconds(1000));
     loop->runLoop();
-    loop_action.stop();
+    loop_action.forceStop();
 
     EXPECT_FALSE(is_finished);
     EXPECT_GT(loop_times, 1000);
@@ -111,7 +111,7 @@ TEST(LoopAction, SleepActionForever) {
     loop_action.start();
     loop->exitLoop(std::chrono::milliseconds(1010));
     loop->runLoop();
-    loop_action.stop();
+    loop_action.forceStop();
 
     EXPECT_FALSE(is_finished);
     EXPECT_EQ(loop_times, 10);
@@ -170,7 +170,7 @@ TEST(LoopAction, ProcessForwarding) {
 
     loop->exitLoop(std::chrono::milliseconds(10));
     loop->runLoop();
-    loop_action.stop();
+    loop_action.forceStop();
 
     EXPECT_TRUE(is_process_callback);
     // 不检查is_finish_callback，因为我们主动停止了循环

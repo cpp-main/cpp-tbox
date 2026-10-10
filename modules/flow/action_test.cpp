@@ -92,8 +92,8 @@ TEST(Action, StartBlock) {
   EXPECT_TRUE(is_block);
   EXPECT_EQ(action.state(), Action::State::kPaused);
 
-  action.stop();
-  EXPECT_EQ(action.state(), Action::State::kStoped);
+  action.forceStop();
+  EXPECT_EQ(action.state(), Action::State::kStopped);
 }
 
 TEST(Action, Timeout) {
@@ -188,6 +188,45 @@ TEST(Action, Process) {
 
   EXPECT_TRUE(is_process_callback);
   EXPECT_TRUE(is_finish_callback);
+}
+
+//! 测试 requestStop()：叶子动作同步确认停止，并通过 stoped_cb_ 通知上层
+TEST(Action, RequestStop) {
+  auto loop = event::Loop::New();
+  SetScopeExitAction([loop] { delete loop; });
+
+  class TestAction : public Action {
+    public:
+      explicit TestAction(event::Loop &loop) : Action(loop, "Test") { }
+      virtual bool isReady() const override { return true; }
+      virtual void onStart() override {
+        Action::onStart();
+        block(Action::Reason(100, "block_on_start"));
+      }
+      virtual void onRequestStop() override {
+        Action::onRequestStop();
+        confirmStopped();
+      }
+  };
+
+  bool is_stoped_cb = false;
+  TestAction action(*loop);
+  action.setStopedCallback([&] { is_stoped_cb = true; });
+  action.start();
+
+  loop->exitLoop(std::chrono::milliseconds(10));
+  loop->runLoop();
+
+  EXPECT_EQ(action.state(), Action::State::kPaused);
+
+  action.requestStop();
+  EXPECT_EQ(action.state(), Action::State::kStopped);  //! 叶子同步确认停止
+
+  //! stoped_cb_ 经 runNext 延迟派发，需要再跑一轮 Loop
+  EXPECT_FALSE(is_stoped_cb);
+  loop->exitLoop(std::chrono::milliseconds(10));
+  loop->runLoop();
+  EXPECT_TRUE(is_stoped_cb);
 }
 
 }

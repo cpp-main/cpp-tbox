@@ -54,9 +54,11 @@ class SerialAssembleAction : public AssembleAction {
     using AssembleAction::AssembleAction;
 
   protected:
-    virtual void onPause() override;
+    virtual void onForcePause() override;
+    virtual void onRequestPause() override;
     virtual void onResume() override;
-    virtual void onStop() override;
+    virtual void onForceStop() override;
+    virtual void onRequestStop() override;
     virtual void onReset() override;
 
   protected:
@@ -69,6 +71,10 @@ class SerialAssembleAction : public AssembleAction {
     bool handleChildFinishEvent(ChildFinishFunc &&child_finish_func);
     //! 最后一个动作结束的缺省处理
     void onLastChildFinished(bool is_succ, const Reason &reason, const Trace &trace);
+    //! 子动作已停止事件处理
+    void onChildStopped();
+    //! 子动作已暂停事件处理
+    void onChildPaused();
 
   private:
     Action *curr_action_ = nullptr;     //! 当前正在执行的动作

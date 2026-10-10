@@ -49,11 +49,11 @@ class Action {
     enum class State {
       kIdle,      //!< 未启动状态
       kRunning,   //!< 正在运行状态
-      kPausing,   //!< 暂停中，外部通过 pause() 触发
+      kPausing,   //!< 暂停中，外部通过 requestPause() 触发
       kPaused,    //!< 暂停状态
       kFinished,  //!< 结束状态，自主通过 finish() 结束
-      kStoping,   //!< 停止中，外部通过 stop() 触发
-      kStoped     //!< 已停止
+      kStopping,  //!< 停止中，外部通过 requestStop() 触发
+      kStopped    //!< 已停止
     };
 
     //! 结果
@@ -99,7 +99,11 @@ class Action {
     inline bool isRunning() const { return state_ == State::kRunning; }
 
     /// 表示已启动，但还没有结束或终止的状态
-    inline bool isUnderway() const { return state_ == State::kRunning || state_ == State::kPaused; }
+    inline bool isUnderway() const {
+      return state_ != State::kIdle &&
+             state_ != State::kStopped &&
+             state_ != State::kFinished;
+    }
 
     inline void set_label(const std::string &label) { label_ = label; }
     inline const std::string& label() const { return label_; }
@@ -107,6 +111,14 @@ class Action {
     //!< 设置结束回调
     using FinishCallback = std::function<void(bool is_succ, const Reason &why, const Trace &trace)>;
     inline void setFinishCallback(FinishCallback &&cb) { finish_cb_ = std::move(cb); }
+
+    //!< 设置已暂停回调
+    using PausedCallback = std::function<void()>;
+    inline void setPausedCallback(PausedCallback &&cb) { paused_cb_ = std::move(cb); }
+
+    //!< 设置已停止回调
+    using StopedCallback = std::function<void()>;
+    inline void setStopedCallback(StopedCallback &&cb) { stoped_cb_ = std::move(cb); }
 
     //!< 设置阻塞回调
     using BlockCallback = std::function<void(const Reason &, const Trace &trace)>;
@@ -123,11 +135,15 @@ class Action {
 
     virtual bool isReady() const = 0;
 
-    bool start();   //!< 开始
-    bool pause();   //!< 暂停
-    bool resume();  //!< 恢复
-    bool stop();    //!< 停止
-    void reset();   //!< 重置，将所有的状态恢复到刚构建状态
+    bool start();         //!< 开始
+    void forcePause();    //!< 强制暂停（立即暂停）
+    bool requestPause();  //!< 请求暂停（温和暂停，等真正暂停后才进入 paused）
+                          //!< 返回 true 表示将进入 Pausing 中；返回 false 为无效操作
+    bool resume();        //!< 恢复
+    void forceStop();     //!< 强制停止（立即停止）
+    bool requestStop();   //!< 请求停止（温和停止，等真正停止后才进入 stopped）
+                          //!< 返回 true 表示将进入 Stopping 中；返回 false 为无效操作
+    void reset();         //!< 重置，将所有的状态恢复到刚构建状态
 
     bool setParent(Action *parent);
 
@@ -143,19 +159,29 @@ class Action {
                 const Reason &why = Reason(),   //!< 结束原因
                 const Trace &trace = Trace());  //!< 谁结束的
 
+    //! 确认已暂停，将状态置为 kPaused
+    void confirmPaused();
+
+    //! 确认已停止，将状态置为 kStopped
+    void confirmStopped();
+
     //! 上报进度
     void process(const Json &js_process,        //!< 进度或状态
                  const Trace &trace = Trace()); //!< 谁上报的
 
-    virtual void onStart();
-    virtual void onPause();
-    virtual void onBlock(const Reason &why, const Trace &trace);
-    virtual void onResume();
-    virtual void onStop();
-    virtual void onReset();
-    virtual void onFinished(bool is_succ, const Reason &why, const Trace &trace);
-    virtual void onFinal() { }
-    virtual void onTimeout();
+    virtual void onStart();        //! 接受到 start()
+    virtual void onForcePause();   //! 接受到 forcePause()
+    virtual void onRequestPause(); //! 接受到 requestPause()
+    virtual void onBlock(const Reason &why, const Trace &trace);  //! 接收到 block()
+    virtual void onResume();       //! 接受到 resume()
+    virtual void onForceStop();    //! 接受到 forceStop()
+    virtual void onRequestStop();  //! 接受到 requestStop()
+    virtual void onReset();        //! 接受到 reset()
+    virtual void onFinished(bool is_succ, const Reason &why, const Trace &trace); //! 接受到 finish()
+    virtual void onConfirmPaused() { }
+    virtual void onConfirmStopped() { }
+    virtual void onFinal() { }    //! 自然 finish(), stop(), confirmStopped()
+    virtual void onTimeout();     //! 动作超时
 
     void cancelDispatchedCallback();
 
@@ -171,6 +197,8 @@ class Action {
     FinishCallback  finish_cb_;
     BlockCallback   block_cb_;
     ProcessCallback process_cb_;
+    PausedCallback  paused_cb_;
+    StopedCallback  stoped_cb_;
 
     State state_ = State::kIdle;      //!< 状态
     Result result_ = Result::kUnsure; //!< 运行结果
@@ -180,9 +208,12 @@ class Action {
     //! runNext()的任务号，用于撤消
     event::Loop::RunId finish_cb_run_id_ = 0;
     event::Loop::RunId block_cb_run_id_ = 0;
+    event::Loop::RunId paused_cb_run_id_ = 0;
+    event::Loop::RunId stoped_cb_run_id_ = 0;
 
     bool is_base_func_invoked_ = false; //! 是否已调用基类函数
-    //! 检查使用者在重写的 onStart(),onPause(),onResume(),onStop(),onFinished() 中是否调用了基类的函数
+    //! 检查使用者在重写的 onStart(),onForcePause(),onRequestPause(),onResume(),
+    //! onForceStop(),onRequestStop(),onFinished() 中是否调用了基类的函数
     //! 如果没有调用，则打警告提示
 
     Action *parent_ = nullptr;

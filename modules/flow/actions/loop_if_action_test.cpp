@@ -140,7 +140,7 @@ TEST(LoopIfAction, FinishPauseOnIf) {
             timer_pool.doAfter(std::chrono::milliseconds(1), [&] {
                 //! 同时发生动作结束与动作暂停的事件
                 if_action->emitFinish(true);
-                loop_if_action.pause();
+                loop_if_action.forcePause();
             });
             timer_pool.doAfter(std::chrono::milliseconds(10), [&] {
                 do_resume = true;
