@@ -61,6 +61,22 @@ void Action::toJson(Json &js) const {
     vars_.toJson(js["vars"]);
 }
 
+void Action::setState(State new_state) {
+  if (state_ != new_state) {
+    State old_state = state_;
+    state_ = new_state;
+
+    LogDbg("action state changed %d:%s[%s], %s --> %s",
+           id_, type_.c_str(), label_.c_str(),
+           ToString(old_state).c_str(), ToString(new_state).c_str());
+
+    if (state_changed_cb_) {
+      loop_.runNext(std::bind(state_changed_cb_, old_state, new_state),
+                    std::string("Action::stateChanged"));
+    }
+  }
+}
+
 bool Action::start() {
   if (state_ == State::kRunning)
     return true;
@@ -70,10 +86,9 @@ bool Action::start() {
     return false;
   }
 
-  state_ = State::kRunning;
-
   LogDbg("start action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
 
+  setState(State::kRunning);
   is_base_func_invoked_ = false;
 
   onStart();
@@ -102,8 +117,7 @@ void Action::forcePause() {
 
   LogDbg("force pause action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
 
-  state_ = State::kPaused;
-
+  setState(State::kPaused);
   is_base_func_invoked_ = false;
 
   onForcePause();
@@ -128,8 +142,7 @@ bool Action::requestPause() {
 
   LogDbg("request pause action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
 
-  state_ = State::kPausing;
-
+  setState(State::kPausing);
   is_base_func_invoked_ = false;
 
   onRequestPause();
@@ -148,7 +161,7 @@ void Action::confirmPaused() {
 
   LogDbg("confirm paused action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
 
-  state_ = State::kPaused;
+  setState(State::kPaused);
 
   if (timer_ev_ != nullptr)
     timer_ev_->disable();
@@ -170,10 +183,9 @@ bool Action::resume() {
     return false;
   }
 
-  state_ = State::kRunning;
-
   LogDbg("resume action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
 
+  setState(State::kRunning);
   is_base_func_invoked_ = false;
 
   onResume();
@@ -197,7 +209,7 @@ void Action::forceStop() {
 
   LogDbg("force stop action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
 
-  state_ = State::kStopped;
+  setState(State::kStopped);
 
   if (timer_ev_ != nullptr)
     timer_ev_->disable();
@@ -223,7 +235,7 @@ bool Action::requestStop() {
 
   LogDbg("request stop action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
 
-  state_ = State::kStopping;
+  setState(State::kStopping);
 
   if (timer_ev_ != nullptr)
     timer_ev_->disable();
@@ -246,7 +258,7 @@ void Action::confirmStopped() {
 
   LogDbg("confirm stoped action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
 
-  state_ = State::kStopped;
+  setState(State::kStopped);
 
   if (timer_ev_ != nullptr)
     timer_ev_->disable();
@@ -274,7 +286,7 @@ bool Action::finish(bool is_succ, const Reason &why, const Trace &trace) {
   LogDbg("action %d:%s[%s] finished, is_succ: %s",
          id_, type_.c_str(), label_.c_str(), (is_succ? "succ" : "fail"));
 
-  state_ = State::kFinished;
+  setState(State::kFinished);
 
   if (timer_ev_ != nullptr)
     timer_ev_->disable();
@@ -299,8 +311,7 @@ bool Action::block(const Reason &why, const Trace &trace) {
 
   LogDbg("action %d:%s[%s] blocked", id_, type_.c_str(), label_.c_str());
 
-  state_ = State::kPaused;
-
+  setState(State::kPaused);
   is_base_func_invoked_ = false;
 
   onBlock(why, trace);
@@ -342,7 +353,7 @@ void Action::reset() {
 
   cancelDispatchedCallback();
 
-  state_ = State::kIdle;
+  setState(State::kIdle);
   result_ = Result::kUnsure;
 }
 

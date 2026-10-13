@@ -69,7 +69,7 @@ int RandomSelectAction::addChild(Action *child) {
 
 bool RandomSelectAction::isReady() const {
     if (children_.empty()) {
-        LogWarn("%d:%s[%s], no child, not ready");
+        LogWarn("%d:%s[%s], no child, not ready", id(), type().c_str(), label().c_str());
         return false;
     }
 

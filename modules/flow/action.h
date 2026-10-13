@@ -127,6 +127,10 @@ class Action {
     using ProcessCallback = std::function<void(const Json &js_process, const Trace &trace)>;
     inline void setProcessCallback(ProcessCallback &&cb) { process_cb_ = std::move(cb); }
 
+    //!< 设置状态变更回调
+    using StateChangedCallback = std::function<void(State old_state, State new_state)>;
+    inline void setStateChangedCallback(StateChangedCallback &&cb) { state_changed_cb_ = std::move(cb); }
+
     //!< 设置与取消超时
     void setTimeout(std::chrono::milliseconds ms);
     void resetTimeout();
@@ -169,6 +173,8 @@ class Action {
     void process(const Json &js_process,        //!< 进度或状态
                  const Trace &trace = Trace()); //!< 谁上报的
 
+    //! 由派生类根据业务需地自行实现
+    //! 注意: 不要在派生类中调用
     virtual void onStart();        //! 接受到 start()
     virtual void onForcePause();   //! 接受到 forcePause()
     virtual void onRequestPause(); //! 接受到 requestPause()
@@ -183,7 +189,9 @@ class Action {
     virtual void onFinal() { }    //! 自然 finish(), stop(), confirmStopped()
     virtual void onTimeout();     //! 动作超时
 
+  private:
     void cancelDispatchedCallback();
+    void setState(State new_state); //! 设置状态并触发回调
 
   protected:
     event::Loop &loop_;
@@ -194,11 +202,13 @@ class Action {
     int id_;
     std::string type_;
     std::string label_;
+
     FinishCallback  finish_cb_;
     BlockCallback   block_cb_;
     ProcessCallback process_cb_;
     PausedCallback  paused_cb_;
     StopedCallback  stoped_cb_;
+    StateChangedCallback state_changed_cb_;
 
     State state_ = State::kIdle;      //!< 状态
     Result result_ = Result::kUnsure; //!< 运行结果

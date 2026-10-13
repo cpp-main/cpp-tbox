@@ -229,5 +229,42 @@ TEST(Action, RequestStop) {
   EXPECT_TRUE(is_stoped_cb);
 }
 
+//! 测试 setStateChangedCallback()：状态变更时触发回调
+TEST(Action, StateChangedCallback) {
+  auto loop = event::Loop::New();
+  SetScopeExitAction([loop] { delete loop; });
+
+  class TestAction : public Action {
+    public:
+      explicit TestAction(event::Loop &loop) : Action(loop, "Test") { }
+      virtual bool isReady() const override { return true; }
+      virtual void onStart() override {
+        Action::onStart();
+        finish(true);
+      }
+  };
+
+  TestAction action(*loop);
+
+  std::vector<std::pair<Action::State, Action::State>> state_changes;
+  action.setStateChangedCallback(
+    [&](Action::State old_state, Action::State new_state) {
+      state_changes.emplace_back(old_state, new_state);
+    }
+  );
+
+  action.start();
+
+  loop->exitLoop(std::chrono::milliseconds(10));
+  loop->runLoop();
+
+  //! 验证状态变更记录
+  ASSERT_EQ(state_changes.size(), 2);
+  EXPECT_EQ(state_changes[0].first, Action::State::kIdle);
+  EXPECT_EQ(state_changes[0].second, Action::State::kRunning);
+  EXPECT_EQ(state_changes[1].first, Action::State::kRunning);
+  EXPECT_EQ(state_changes[1].second, Action::State::kFinished);
+}
+
 }
 }
