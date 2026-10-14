@@ -55,6 +55,7 @@ void Action::toJson(Json &js) const {
   if (!label_.empty())
     js["label"] = label_;
   js["state"] = ToString(state_);
+  js["last_state"] = ToString(last_state_);
   js["result"] = ToString(result_);
 
   if (!vars_.empty())
@@ -63,15 +64,15 @@ void Action::toJson(Json &js) const {
 
 void Action::setState(State new_state) {
   if (state_ != new_state) {
-    State old_state = state_;
+    last_state_ = state_;
     state_ = new_state;
 
     LogDbg("action state changed %d:%s[%s], %s --> %s",
            id_, type_.c_str(), label_.c_str(),
-           ToString(old_state).c_str(), ToString(new_state).c_str());
+           ToString(last_state_).c_str(), ToString(state_).c_str());
 
     if (state_changed_cb_) {
-      loop_.runNext(std::bind(state_changed_cb_, old_state, new_state),
+      loop_.runNext(std::bind(state_changed_cb_, last_state_, state_),
                     std::string("Action::stateChanged"));
     }
   }

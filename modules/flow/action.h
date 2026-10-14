@@ -93,6 +93,8 @@ class Action {
     inline const std::string& type() const { return type_; }
 
     inline State state() const { return state_; }
+    inline State last_state() const { return last_state_; }
+
     inline Result result() const { return result_; }
 
     /// 是否正在运行
@@ -211,6 +213,7 @@ class Action {
     StateChangedCallback state_changed_cb_;
 
     State state_ = State::kIdle;      //!< 状态
+    State last_state_ = State::kIdle; //!< 上次状态
     Result result_ = Result::kUnsure; //!< 运行结果
 
     event::TimerEvent *timer_ev_ = nullptr;
