@@ -36,6 +36,8 @@ class SleepAction : public Action {
     virtual ~SleepAction();
 
     virtual bool isReady() const { return true; }
+    virtual bool isAllowPause() const { return true; }
+    virtual bool isAllowStop() const { return true; }
 
   protected:
     virtual void onStart() override;

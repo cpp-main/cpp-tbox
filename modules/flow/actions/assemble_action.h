@@ -53,6 +53,10 @@ class SerialAssembleAction : public AssembleAction {
   public:
     using AssembleAction::AssembleAction;
 
+  public:
+    virtual bool isAllowPause() const override;
+    virtual bool isAllowStop() const override;
+
   protected:
     virtual void onForcePause() override;
     virtual void onRequestPause() override;

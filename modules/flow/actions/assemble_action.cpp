@@ -58,6 +58,18 @@ void AssembleAction::onFinal()
 // SerialAssembleAction
 //////////////////////////
 
+bool SerialAssembleAction::isAllowPause() const {
+    if (curr_action_ != nullptr)
+        return curr_action_->isAllowPause();
+    return true;
+}
+
+bool SerialAssembleAction::isAllowStop() const {
+    if (curr_action_ != nullptr)
+        return curr_action_->isAllowStop();
+    return true;
+}
+
 bool SerialAssembleAction::startThisAction(Action *action)
 {
     if (action->start()) {

@@ -199,6 +199,7 @@ TEST(Action, RequestStop) {
     public:
       explicit TestAction(event::Loop &loop) : Action(loop, "Test") { }
       virtual bool isReady() const override { return true; }
+      virtual bool isAllowStop() const override { return true; }  //! 允许停止
       virtual void onStart() override {
         Action::onStart();
         block(Action::Reason(100, "block_on_start"));
@@ -264,6 +265,138 @@ TEST(Action, StateChangedCallback) {
   EXPECT_EQ(state_changes[0].second, Action::State::kRunning);
   EXPECT_EQ(state_changes[1].first, Action::State::kRunning);
   EXPECT_EQ(state_changes[1].second, Action::State::kFinished);
+}
+
+//! 测试默认 isAllowPause() 返回 false，requestPause() 被拒绝
+TEST(Action, DefaultNotAllowPause) {
+  auto loop = event::Loop::New();
+  SetScopeExitAction([loop] { delete loop; });
+
+  class TestAction : public Action {
+    public:
+      explicit TestAction(event::Loop &loop) : Action(loop, "Test") { }
+      virtual bool isReady() const override { return true; }
+      virtual void onStart() override {
+        Action::onStart();
+        block();  //! 阻塞，保持运行状态
+      }
+  };
+
+  TestAction action(*loop);
+  action.start();
+
+  loop->exitLoop(std::chrono::milliseconds(10));
+  loop->runLoop();
+
+  EXPECT_EQ(action.state(), Action::State::kPaused);
+
+  //! 默认不允许暂停，requestPause() 应该被拒绝
+  EXPECT_FALSE(action.isAllowPause());
+  EXPECT_FALSE(action.requestPause());
+  EXPECT_EQ(action.state(), Action::State::kPaused);  //! 状态不变
+
+  action.forceStop();
+}
+
+//! 测试默认 isAllowStop() 返回 false，requestStop() 被拒绝
+TEST(Action, DefaultNotAllowStop) {
+  auto loop = event::Loop::New();
+  SetScopeExitAction([loop] { delete loop; });
+
+  class TestAction : public Action {
+    public:
+      explicit TestAction(event::Loop &loop) : Action(loop, "Test") { }
+      virtual bool isReady() const override { return true; }
+      virtual void onStart() override {
+        Action::onStart();
+        block();  //! 阻塞，保持运行状态
+      }
+  };
+
+  TestAction action(*loop);
+  action.start();
+
+  loop->exitLoop(std::chrono::milliseconds(10));
+  loop->runLoop();
+
+  EXPECT_EQ(action.state(), Action::State::kPaused);
+
+  //! 默认不允许停止，requestStop() 应该被拒绝
+  EXPECT_FALSE(action.isAllowStop());
+  EXPECT_FALSE(action.requestStop());
+  EXPECT_EQ(action.state(), Action::State::kPaused);  //! 状态不变
+
+  action.forceStop();
+}
+
+//! 测试重写 isAllowPause() 返回 true，requestPause() 正常执行
+TEST(Action, AllowPause) {
+  auto loop = event::Loop::New();
+  SetScopeExitAction([loop] { delete loop; });
+
+  class TestAction : public Action {
+    public:
+      explicit TestAction(event::Loop &loop) : Action(loop, "Test") { }
+      virtual bool isReady() const override { return true; }
+      virtual bool isAllowPause() const override { return true; }
+      virtual void onStart() override {
+        Action::onStart();
+      }
+      virtual void onRequestPause() override {
+        Action::onRequestPause();
+        confirmPaused();  //! 同步确认暂停
+      }
+  };
+
+  TestAction action(*loop);
+  action.start();
+
+  loop->exitLoop(std::chrono::milliseconds(10));
+  loop->runLoop();
+
+  EXPECT_EQ(action.state(), Action::State::kRunning);
+
+  //! 允许暂停，requestPause() 应该成功
+  EXPECT_TRUE(action.isAllowPause());
+  EXPECT_TRUE(action.requestPause());
+  //! 由于 onRequestPause() 中立即 confirmPaused()，状态直接变成 kPaused
+  EXPECT_EQ(action.state(), Action::State::kPaused);
+
+  action.forceStop();
+}
+
+//! 测试重写 isAllowStop() 返回 true，requestStop() 正常执行
+TEST(Action, AllowStop) {
+  auto loop = event::Loop::New();
+  SetScopeExitAction([loop] { delete loop; });
+
+  class TestAction : public Action {
+    public:
+      explicit TestAction(event::Loop &loop) : Action(loop, "Test") { }
+      virtual bool isReady() const override { return true; }
+      virtual bool isAllowStop() const override { return true; }
+      virtual void onStart() override {
+        Action::onStart();
+      }
+      virtual void onRequestStop() override {
+        Action::onRequestStop();
+        confirmStopped();  //! 同步确认停止
+      }
+  };
+
+  TestAction action(*loop);
+  action.start();
+
+  loop->exitLoop(std::chrono::milliseconds(10));
+  loop->runLoop();
+
+  EXPECT_EQ(action.state(), Action::State::kRunning);
+
+  //! 允许停止，requestStop() 应该成功
+  EXPECT_TRUE(action.isAllowStop());
+  EXPECT_TRUE(action.requestStop());
+  //! 由于 onRequestStop() 中立即 confirmStopped()，状态直接变成 kStopped
+  EXPECT_EQ(action.state(), Action::State::kStopped);
 }
 
 }

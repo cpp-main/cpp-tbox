@@ -95,6 +95,7 @@ TEST(ToGraphviz, ActionStatePausingAndStopping) {
     pausing_action.start();
     pausing_action.requestPause();
     auto gv = ToGraphviz(&pausing_action);
+    std::cout << gv << std::endl;
     EXPECT_NE(gv.find(R"(fillcolor="lightblue")"), std::string::npos);
     EXPECT_NE(gv.find(R"(style="filled,dotted")"), std::string::npos);
 

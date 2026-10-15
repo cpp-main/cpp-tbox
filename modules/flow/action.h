@@ -92,10 +92,17 @@ class Action {
     inline int id() const { return id_; }
     inline const std::string& type() const { return type_; }
 
+    /// 获取当前或之前的状态
     inline State state() const { return state_; }
     inline State last_state() const { return last_state_; }
 
+    /// 获取结果
     inline Result result() const { return result_; }
+
+    /// 是否允许 requestPause()，需要派生类重写
+    virtual bool isAllowPause() const { return false; }
+    /// 是否允许 requestStop()，需要派生类重写
+    virtual bool isAllowStop() const { return false; }
 
     /// 是否正在运行
     inline bool isRunning() const { return state_ == State::kRunning; }
@@ -107,48 +114,53 @@ class Action {
              state_ != State::kFinished;
     }
 
+    /// 设置标签，以便调试信息与Graphviz中能标识
     inline void set_label(const std::string &label) { label_ = label; }
     inline const std::string& label() const { return label_; }
 
-    //!< 设置结束回调
+    /// 设置结束时回调
     using FinishCallback = std::function<void(bool is_succ, const Reason &why, const Trace &trace)>;
     inline void setFinishCallback(FinishCallback &&cb) { finish_cb_ = std::move(cb); }
 
-    //!< 设置已暂停回调
+    /// 设置已暂停时回调
     using PausedCallback = std::function<void()>;
     inline void setPausedCallback(PausedCallback &&cb) { paused_cb_ = std::move(cb); }
 
-    //!< 设置已停止回调
+    /// 设置已停止时回调
     using StopedCallback = std::function<void()>;
     inline void setStopedCallback(StopedCallback &&cb) { stoped_cb_ = std::move(cb); }
 
-    //!< 设置阻塞回调
+    /// 设置被阻塞时回调
     using BlockCallback = std::function<void(const Reason &, const Trace &trace)>;
     inline void setBlockCallback(BlockCallback &&cb) { block_cb_ = std::move(cb); }
 
+    /// 设置汇报进度的回调
     using ProcessCallback = std::function<void(const Json &js_process, const Trace &trace)>;
     inline void setProcessCallback(ProcessCallback &&cb) { process_cb_ = std::move(cb); }
 
-    //!< 设置状态变更回调
+    /// 设置状态变更时回调
     using StateChangedCallback = std::function<void(State old_state, State new_state)>;
     inline void setStateChangedCallback(StateChangedCallback &&cb) { state_changed_cb_ = std::move(cb); }
 
-    //!< 设置与取消超时
+    /// 设置与取消超时
     void setTimeout(std::chrono::milliseconds ms);
     void resetTimeout();
 
     virtual void toJson(Json &js) const;
 
+    /// 是否已就绪
     virtual bool isReady() const = 0;
 
     bool start();         //!< 开始
     void forcePause();    //!< 强制暂停（立即暂停）
     bool requestPause();  //!< 请求暂停（温和暂停，等真正暂停后才进入 paused）
                           //!< 返回 true 表示将进入 Pausing 中；返回 false 为无效操作
+                          //!< 注意: 必需重写 isAllowPause()，否则会被拒绝
     bool resume();        //!< 恢复
     void forceStop();     //!< 强制停止（立即停止）
     bool requestStop();   //!< 请求停止（温和停止，等真正停止后才进入 stopped）
                           //!< 返回 true 表示将进入 Stopping 中；返回 false 为无效操作
+                          //!< 注意: 务必重写 isAllowStop()，否则会被拒绝
     void reset();         //!< 重置，将所有的状态恢复到刚构建状态
 
     bool setParent(Action *parent);
@@ -186,10 +198,10 @@ class Action {
     virtual void onRequestStop();  //! 接受到 requestStop()
     virtual void onReset();        //! 接受到 reset()
     virtual void onFinished(bool is_succ, const Reason &why, const Trace &trace); //! 接受到 finish()
-    virtual void onConfirmPaused() { }
-    virtual void onConfirmStopped() { }
-    virtual void onFinal() { }    //! 自然 finish(), stop(), confirmStopped()
-    virtual void onTimeout();     //! 动作超时
+    virtual void onConfirmPaused() { }  //! 当 confirmPaused()
+    virtual void onConfirmStopped() { } //! 当 confirmStopped()
+    virtual void onFinal() { }     //! 自然 finish(), stop(), confirmStopped()
+    virtual void onTimeout();      //! 动作超时
 
   private:
     void cancelDispatchedCallback();

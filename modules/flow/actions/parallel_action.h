@@ -48,6 +48,9 @@ class ParallelAction : public AssembleAction {
     virtual int addChild(Action *action) override;
     virtual bool isReady() const override;
 
+    virtual bool isAllowPause() const override;
+    virtual bool isAllowStop() const override;
+
     inline void setMode(Mode mode) { mode_ = mode; }
 
     using FinishedChildren = std::map<int, bool>;

@@ -141,6 +141,11 @@ bool Action::requestPause() {
     return false;
   }
 
+  if (!isAllowPause()) {
+    LogWarn("action %d:%s[%s] not allow pause", id_, type_.c_str(), label_.c_str());
+    return false;
+  }
+
   LogDbg("request pause action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
 
   setState(State::kPausing);
@@ -233,6 +238,11 @@ bool Action::requestStop() {
 
   if (state_ == State::kStopping)
     return true;
+
+  if (!isAllowStop()) {
+    LogWarn("action %d:%s[%s] not allow stop", id_, type_.c_str(), label_.c_str());
+    return false;
+  }
 
   LogDbg("request stop action %d:%s[%s]", id_, type_.c_str(), label_.c_str());
 

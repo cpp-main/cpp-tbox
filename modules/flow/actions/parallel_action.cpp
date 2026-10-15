@@ -83,6 +83,22 @@ bool ParallelAction::isReady() const {
     return true;
 }
 
+bool ParallelAction::isAllowPause() const {
+    for (auto child : children_) {
+        if (child->isRunning() && !child->isAllowPause())
+            return false;
+    }
+    return true;
+}
+
+bool ParallelAction::isAllowStop() const {
+    for (auto child : children_) {
+        if (child->isUnderway() && !child->isAllowStop())
+            return false;
+    }
+    return true;
+}
+
 void ParallelAction::onStart() {
     AssembleAction::onStart();
 
