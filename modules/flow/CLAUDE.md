@@ -14,7 +14,7 @@
 | 文件 | 说明 |
 |------|------|
 | `state_machine.h` | `StateMachine` 多层级有限状态机（`newState`/`addRoute`/`addEvent`，enter/exit 动作、guard/event 函数） |
-| `action.h` | `Action` 动作基类（状态 `State`、结果 `Result`、原因 `Reason`，支持进度上报 `process()`；停止/暂停分「请求(requestStop/requestPause)/强制(forceStop/forcePause)」两种模式，可配置 `Variables`） |
+| `action.h` | `Action` 动作基类（状态 `State`、结果 `Result`、原因 `Reason`，支持进度上报 `process()`；停止/暂停分「请求(requestStop/requestPause)/强制(forceStop/forcePause)」两种模式，可通过 `isAllowPause()`/`isAllowStop()` 控制权限，可配置 `Variables`） |
 | `action_executor.h` | `ActionExecutor` 动作执行器（`append()` 按优先级排队执行） |
 | `event.h` | `Event` 事件结构（`id` + `extra` 指针） |
 | `event_publisher.h` / `event_subscriber.h` | 事件发布/订阅接口 |
@@ -37,6 +37,17 @@
 - **强制**（`forceStop()` / `forcePause()`）：立即进入 `kStopped` / `kPaused`，无回调通知。
 - 组合动作（`SerialAssembleAction` / `ParallelAction`）会把 request/force 操作传播给子动作，并**等待所有子动作确认后才上报**自身状态；`ParallelAction` 在子动作 `block`/提前结束（`kAnySucc`/`kAnyFail`）时，也会用 `requestPause()`/`requestStop()` 温和地暂停/停止其它子动作，待它们确认后再上报 `block`/`finish`。
 - 过渡态下的操作语义：`kPausing` 时收到 `resume()`/`forcePause()` 会恢复/立即暂停；`kPausing` 时收到 `requestStop()`/`forceStop()` 会转入停止流程；`kStopping` 时 `forcePause()`/`requestPause()`/`resume()`/`start()` 均不响应，仅 `forceStop()` 可立即置 `kStopped`。
+
+### 权限控制
+
+`requestStop()` / `requestPause()` 调用前会检查 `isAllowStop()` / `isAllowPause()`：
+
+- **默认行为**：`Action` 基类返回 `false`（不允许被温和暂停/停止），某些关键动作一旦启动就必须执行完成
+- **叶子动作**：可重写返回 `true` 以允许被外部温和暂停/停止
+- **组合动作**：
+  - `SerialAssembleAction`：委托给 `curr_action_->isAllowXxx()`，由当前执行的子动作决定
+  - `ParallelAction`：检查所有进行中的子动作，全部允许才返回 `true`
+- **强制操作不受限**：`forceStop()` / `forcePause()` 不检查权限，始终可执行
 
 ## 注意事项
 

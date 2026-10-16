@@ -17,6 +17,11 @@
 - **变量**：`vars()` 返回 `util::Variables`，供动作间共享数据
 - **序列化**：`toJson()` 导出配置（便于可视化与调试）
 - **`isReady()`**：纯虚函数，返回动作是否已配置完整可执行
+- **暂停/停止权限控制**：
+  - `isAllowPause()` / `isAllowStop()`：虚函数，控制是否允许被 `requestPause()` / `requestStop()` 温和暂停/停止
+  - 默认返回 `false`（不允许），叶子动作可重写返回 `true` 以允许
+  - 组合动作（`SerialAssembleAction`、`ParallelAction`）重写为委托给子动作决定
+  - `forcePause()` / `forceStop()` 强制操作不受此限制
 
 > 各动作构造时**必须传入 `event::Loop &loop`**（引用，非指针）。所有动作的 `start/pause/resume/stop/reset` 都必须在 Loop 线程调用。
 
