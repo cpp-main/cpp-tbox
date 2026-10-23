@@ -173,19 +173,33 @@ void InvMixColumns(uint8_t state[][4])
 
 }
 
+AES::AES()
+{
+    // 密钥未初始化
+}
+
 AES::AES(const uint8_t *key)
 {
-    if (key != nullptr)
-        keyExpansion(key);
+    setKey(key);
 }
 
-void AES::setKey(const uint8_t *key)
+bool AES::setKey(const uint8_t *key)
 {
+    if (key == nullptr) {
+        is_key_valid_ = false;
+        return false;
+    }
+
     keyExpansion(key);
+    is_key_valid_ = true;
+    return true;
 }
 
-void AES::cipher(const uint8_t *input, uint8_t *output)
+bool AES::cipher(const uint8_t *input, uint8_t *output)
 {
+    if (!is_key_valid_ || input == nullptr || output == nullptr)
+        return false;
+
     uint8_t state[4][4];
 
     for (int r = 0; r < 4; r++) {
@@ -209,10 +223,15 @@ void AES::cipher(const uint8_t *input, uint8_t *output)
             output[c * 4 + r] = state[r][c];
         }
     }
+
+    return true;
 }
 
-void AES::invcipher(const uint8_t *input, uint8_t *output)
+bool AES::invcipher(const uint8_t *input, uint8_t *output)
 {
+    if (!is_key_valid_ || input == nullptr || output == nullptr)
+        return false;
+
     uint8_t state[4][4];
 
     for (int r = 0; r < 4; r++) {
@@ -236,6 +255,8 @@ void AES::invcipher(const uint8_t *input, uint8_t *output)
             output[c * 4 + r] = state[r][c];
         }
     }
+
+    return true;
 }
 
 void AES::keyExpansion(const uint8_t *key)

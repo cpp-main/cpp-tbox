@@ -53,7 +53,7 @@ void SelectLoop::runLoop(Mode mode)
         auto wait_ms = getWaitTime();
         if (wait_ms != -1) {
             tv.tv_sec = wait_ms / 1000;
-            tv.tv_usec = wait_ms % 1000;
+            tv.tv_usec = (wait_ms % 1000) * 1000;  // 毫秒转微秒
             p_tv = &tv;
         }
 
@@ -113,6 +113,12 @@ int SelectLoop::fillFdSets(fd_set &read_set, fd_set &write_set, fd_set &except_s
 
         if (fd < 0)
             continue;
+
+        //! FD_SETSIZE 限制检查，防止缓冲区溢出
+        if (fd >= FD_SETSIZE) {
+            LogWarn("fd:%d >= FD_SETSIZE(%d), skip", fd, FD_SETSIZE);
+            continue;
+        }
 
         bool is_this_fd_used = false;
         auto data = item.second;
