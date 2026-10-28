@@ -54,8 +54,8 @@ class SerialAssembleAction : public AssembleAction {
     using AssembleAction::AssembleAction;
 
   public:
-    virtual bool isAllowPause() const override;
-    virtual bool isAllowStop() const override;
+    virtual bool isAllowPause(Reason &why, Trace &trace) const override;
+    virtual bool isAllowStop(Reason &why, Trace &trace) const override;
 
   protected:
     virtual void onForcePause() override;

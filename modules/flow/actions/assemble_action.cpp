@@ -58,15 +58,25 @@ void AssembleAction::onFinal()
 // SerialAssembleAction
 //////////////////////////
 
-bool SerialAssembleAction::isAllowPause() const {
-    if (curr_action_ != nullptr)
-        return curr_action_->isAllowPause();
+bool SerialAssembleAction::isAllowPause(Reason &why, Trace &trace) const {
+    if (curr_action_ == nullptr)
+        return true;
+
+    if (!curr_action_->isAllowPause(why, trace)) {
+        trace.emplace_back(id(), type(), label());
+        return false;
+    }
     return true;
 }
 
-bool SerialAssembleAction::isAllowStop() const {
-    if (curr_action_ != nullptr)
-        return curr_action_->isAllowStop();
+bool SerialAssembleAction::isAllowStop(Reason &why, Trace &trace) const {
+    if (curr_action_ == nullptr)
+        return true;
+
+    if (!curr_action_->isAllowStop(why, trace)) {
+        trace.emplace_back(id(), type(), label());
+        return false;
+    }
     return true;
 }
 

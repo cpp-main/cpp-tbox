@@ -199,7 +199,7 @@ TEST(Action, RequestStop) {
     public:
       explicit TestAction(event::Loop &loop) : Action(loop, "Test") { }
       virtual bool isReady() const override { return true; }
-      virtual bool isAllowStop() const override { return true; }  //! 允许停止
+      virtual bool isAllowStop(Reason &, Trace &) const override { return true; }  //! 允许停止
       virtual void onStart() override {
         Action::onStart();
         block(Action::Reason(100, "block_on_start"));
@@ -291,7 +291,9 @@ TEST(Action, DefaultNotAllowPause) {
   EXPECT_EQ(action.state(), Action::State::kPaused);
 
   //! 默认不允许暂停，requestPause() 应该被拒绝
-  EXPECT_FALSE(action.isAllowPause());
+  Action::Reason why;
+  Action::Trace trace;
+  EXPECT_FALSE(action.isAllowPause(why, trace));
   EXPECT_FALSE(action.requestPause());
   EXPECT_EQ(action.state(), Action::State::kPaused);  //! 状态不变
 
@@ -322,7 +324,9 @@ TEST(Action, DefaultNotAllowStop) {
   EXPECT_EQ(action.state(), Action::State::kPaused);
 
   //! 默认不允许停止，requestStop() 应该被拒绝
-  EXPECT_FALSE(action.isAllowStop());
+  Action::Reason why;
+  Action::Trace trace;
+  EXPECT_FALSE(action.isAllowStop(why, trace));
   EXPECT_FALSE(action.requestStop());
   EXPECT_EQ(action.state(), Action::State::kPaused);  //! 状态不变
 
@@ -338,7 +342,7 @@ TEST(Action, AllowPause) {
     public:
       explicit TestAction(event::Loop &loop) : Action(loop, "Test") { }
       virtual bool isReady() const override { return true; }
-      virtual bool isAllowPause() const override { return true; }
+      virtual bool isAllowPause(Reason &, Trace &) const override { return true; }
       virtual void onStart() override {
         Action::onStart();
       }
@@ -357,7 +361,9 @@ TEST(Action, AllowPause) {
   EXPECT_EQ(action.state(), Action::State::kRunning);
 
   //! 允许暂停，requestPause() 应该成功
-  EXPECT_TRUE(action.isAllowPause());
+  Action::Reason why;
+  Action::Trace trace;
+  EXPECT_TRUE(action.isAllowPause(why, trace));
   EXPECT_TRUE(action.requestPause());
   //! 由于 onRequestPause() 中立即 confirmPaused()，状态直接变成 kPaused
   EXPECT_EQ(action.state(), Action::State::kPaused);
@@ -374,7 +380,7 @@ TEST(Action, AllowStop) {
     public:
       explicit TestAction(event::Loop &loop) : Action(loop, "Test") { }
       virtual bool isReady() const override { return true; }
-      virtual bool isAllowStop() const override { return true; }
+      virtual bool isAllowStop(Reason &, Trace &) const override { return true; }
       virtual void onStart() override {
         Action::onStart();
       }
@@ -393,10 +399,60 @@ TEST(Action, AllowStop) {
   EXPECT_EQ(action.state(), Action::State::kRunning);
 
   //! 允许停止，requestStop() 应该成功
-  EXPECT_TRUE(action.isAllowStop());
+  Action::Reason why;
+  Action::Trace trace;
+  EXPECT_TRUE(action.isAllowStop(why, trace));
   EXPECT_TRUE(action.requestStop());
   //! 由于 onRequestStop() 中立即 confirmStopped()，状态直接变成 kStopped
   EXPECT_EQ(action.state(), Action::State::kStopped);
+}
+
+//! 测试带参数的 isAllowPause()：默认拒绝时填充原因与拒绝节点
+TEST(Action, IsAllowPauseWithReason) {
+  auto loop = event::Loop::New();
+  SetScopeExitAction([loop] { delete loop; });
+
+  class TestAction : public Action {
+    public:
+      explicit TestAction(event::Loop &loop) : Action(loop, "Test") { }
+      virtual bool isReady() const override { return true; }
+      //! 不重写 isAllowPause(Reason&, Trace&)，使用基类默认拒绝
+  };
+
+  TestAction action(*loop);
+
+  Action::Reason why;
+  Action::Trace trace;
+  EXPECT_FALSE(action.isAllowPause(why, trace));
+
+  EXPECT_EQ(why.code, ACTION_REASON_NOT_ALLOW_PAUSE);
+  EXPECT_EQ(why.message, "NotAllowPause");
+  ASSERT_EQ(trace.size(), 1);
+  EXPECT_EQ(trace[0].type, "Test");
+}
+
+//! 测试带参数的 isAllowStop()：默认拒绝时填充原因与拒绝节点
+TEST(Action, IsAllowStopWithReason) {
+  auto loop = event::Loop::New();
+  SetScopeExitAction([loop] { delete loop; });
+
+  class TestAction : public Action {
+    public:
+      explicit TestAction(event::Loop &loop) : Action(loop, "Test") { }
+      virtual bool isReady() const override { return true; }
+      //! 不重写 isAllowStop(Reason&, Trace&)，使用基类默认拒绝
+  };
+
+  TestAction action(*loop);
+
+  Action::Reason why;
+  Action::Trace trace;
+  EXPECT_FALSE(action.isAllowStop(why, trace));
+
+  EXPECT_EQ(why.code, ACTION_REASON_NOT_ALLOW_STOP);
+  EXPECT_EQ(why.message, "NotAllowStop");
+  ASSERT_EQ(trace.size(), 1);
+  EXPECT_EQ(trace[0].type, "Test");
 }
 
 }

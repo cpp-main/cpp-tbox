@@ -33,8 +33,8 @@ class DummyAction : public Action {
     explicit DummyAction(event::Loop &loop) : Action(loop, "Dummy") {}
 
     virtual bool isReady() const { return true; }
-    virtual bool isAllowPause() const { return true; }
-    virtual bool isAllowStop() const { return true; }
+    virtual bool isAllowPause(Reason &, Trace &) const { return true; }
+    virtual bool isAllowStop(Reason &, Trace &) const { return true; }
 
     using Callback = std::function<void()>;
 

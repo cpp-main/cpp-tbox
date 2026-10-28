@@ -140,5 +140,26 @@ void ExecuteInThreadAction::toJson(Json &js) const {
     js["task_token"] = task_token_.id();
 }
 
+bool ExecuteInThreadAction::isAllowCancel(Reason &why, Trace &trace) const
+{
+  auto status = thread_executor_.getTaskStatus(task_token_);
+  if (status == eventx::ThreadExecutor::TaskStatus::kExecuting) {
+    why = Reason(ACTION_REASON_THREAD_CANT_STOP, "ThreadCantStop");
+    trace.emplace_back(id(), type(), label());
+    return false;
+  }
+  return true;
+}
+
+bool ExecuteInThreadAction::isAllowPause(Reason &why, Trace &trace) const
+{
+  return isAllowCancel(why, trace);
+}
+
+bool ExecuteInThreadAction::isAllowStop(Reason &why, Trace &trace) const
+{
+  return isAllowCancel(why, trace);
+}
+
 }
 }

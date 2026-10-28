@@ -100,9 +100,13 @@ class Action {
     inline Result result() const { return result_; }
 
     /// 是否允许 requestPause()，需要派生类重写
-    virtual bool isAllowPause() const { return false; }
+    /// \param why   拒绝原因（输出参数，仅在返回 false 时有效）
+    /// \param trace 拒绝路径（输出参数，自叶向根，仅在返回 false 时有效）
+    virtual bool isAllowPause(Reason &why, Trace &trace) const;
     /// 是否允许 requestStop()，需要派生类重写
-    virtual bool isAllowStop() const { return false; }
+    /// \param why   拒绝原因（输出参数，仅在返回 false 时有效）
+    /// \param trace 拒绝路径（输出参数，自叶向根，仅在返回 false 时有效）
+    virtual bool isAllowStop(Reason &why, Trace &trace) const;
 
     /// 是否正在运行
     inline bool isRunning() const { return state_ == State::kRunning; }
@@ -155,12 +159,12 @@ class Action {
     void forcePause();    //!< 强制暂停（立即暂停）
     bool requestPause();  //!< 请求暂停（温和暂停，等真正暂停后才进入 paused）
                           //!< 返回 true 表示将进入 Pausing 中；返回 false 为无效操作
-                          //!< 注意: 必需重写 isAllowPause()，否则会被拒绝
+                          //!< 注意: 必需重写 isAllowPause(Reason&, Trace&)，否则会被拒绝
     bool resume();        //!< 恢复
     void forceStop();     //!< 强制停止（立即停止）
     bool requestStop();   //!< 请求停止（温和停止，等真正停止后才进入 stopped）
                           //!< 返回 true 表示将进入 Stopping 中；返回 false 为无效操作
-                          //!< 注意: 务必重写 isAllowStop()，否则会被拒绝
+                          //!< 注意: 务必重写 isAllowStop(Reason&, Trace&)，否则会被拒绝
     void reset();         //!< 重置，将所有的状态恢复到刚构建状态
 
     bool setParent(Action *parent);

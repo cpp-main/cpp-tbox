@@ -155,5 +155,26 @@ void ExecuteCmdAction::toJson(Json &js) const {
     js["std_output"] = std_output_;
 }
 
+bool ExecuteCmdAction::isAllowCancel(Reason &why, Trace &trace) const
+{
+  auto status = thread_executor_.getTaskStatus(task_token_);
+  if (status == eventx::ThreadExecutor::TaskStatus::kExecuting) {
+    why = Reason(ACTION_REASON_THREAD_CANT_STOP, "ThreadCantStop");
+    trace.emplace_back(id(), type(), label());
+    return false;
+  }
+  return true;
+}
+
+bool ExecuteCmdAction::isAllowPause(Reason &why, Trace &trace) const
+{
+  return isAllowCancel(why, trace);
+}
+
+bool ExecuteCmdAction::isAllowStop(Reason &why, Trace &trace) const
+{
+  return isAllowCancel(why, trace);
+}
+
 }
 }

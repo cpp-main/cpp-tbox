@@ -40,6 +40,8 @@ class ExecuteCmdAction : public Action {
     inline std::string getStdOutput() const { return std_output_; }
 
     virtual bool isReady() const { return !cmd_.empty(); }
+    virtual bool isAllowPause(Reason &why, Trace &trace) const;
+    virtual bool isAllowStop(Reason &why, Trace &trace) const;
 
   protected:
     virtual void onStart() override;
@@ -49,8 +51,9 @@ class ExecuteCmdAction : public Action {
     virtual void onRequestPause() override;
     virtual void onResume() override;
     virtual void onReset() override;
-
     virtual void toJson(Json &js) const override;
+
+    bool isAllowCancel(Reason &why, Trace &trace) const;
 
   private:
     LifetimeTag ltt_;

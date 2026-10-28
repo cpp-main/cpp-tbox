@@ -132,6 +132,18 @@ void Action::forcePause() {
   }
 }
 
+bool Action::isAllowPause(Reason &why, Trace &trace) const {
+  why = Reason(ACTION_REASON_NOT_ALLOW_PAUSE, "NotAllowPause");
+  trace.emplace_back(id_, type_, label_);
+  return false;
+}
+
+bool Action::isAllowStop(Reason &why, Trace &trace) const {
+  why = Reason(ACTION_REASON_NOT_ALLOW_STOP, "NotAllowStop");
+  trace.emplace_back(id_, type_, label_);
+  return false;
+}
+
 bool Action::requestPause() {
   if (state_ == State::kPausing)
     return true;
@@ -141,8 +153,12 @@ bool Action::requestPause() {
     return false;
   }
 
-  if (!isAllowPause()) {
-    LogWarn("action %d:%s[%s] not allow pause", id_, type_.c_str(), label_.c_str());
+  Reason why;
+  Trace trace;
+  if (!isAllowPause(why, trace)) {
+    LogWarn("action %d:%s[%s] not allow pause, reason:%s, trace:%s",
+            id_, type_.c_str(), label_.c_str(),
+            ToString(why).c_str(), ToString(trace).c_str());
     return false;
   }
 
@@ -239,8 +255,12 @@ bool Action::requestStop() {
   if (state_ == State::kStopping)
     return true;
 
-  if (!isAllowStop()) {
-    LogWarn("action %d:%s[%s] not allow stop", id_, type_.c_str(), label_.c_str());
+  Reason why;
+  Trace trace;
+  if (!isAllowStop(why, trace)) {
+    LogWarn("action %d:%s[%s] not allow stop, reason:%s, trace:%s",
+            id_, type_.c_str(), label_.c_str(),
+            ToString(why).c_str(), ToString(trace).c_str());
     return false;
   }
 

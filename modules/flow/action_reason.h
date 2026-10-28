@@ -32,6 +32,9 @@
 #define ACTION_REASON_SWITCH_FAIL       8   //!< "SwitchFail"
 #define ACTION_REASON_SWITCH_SKIP       9   //!< "SwitchSkip"
 #define ACTION_REASON_IF_THEN_SKIP     10   //!< "IfThenSkip"
+#define ACTION_REASON_NOT_ALLOW_PAUSE  11   //!< "NotAllowPause"
+#define ACTION_REASON_NOT_ALLOW_STOP   12   //!< "NotAllowStop"
+#define ACTION_REASON_THREAD_CANT_STOP 13   //!< "ThreadCantStop"
 
 //! 保存 1000 以内供 Action 自用，使用者自定义的 Reason 需 >= 1000
 

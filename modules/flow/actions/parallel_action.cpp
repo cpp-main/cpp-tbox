@@ -83,18 +83,22 @@ bool ParallelAction::isReady() const {
     return true;
 }
 
-bool ParallelAction::isAllowPause() const {
+bool ParallelAction::isAllowPause(Reason &why, Trace &trace) const {
     for (auto child : children_) {
-        if (child->isRunning() && !child->isAllowPause())
+        if (child->isRunning() && !child->isAllowPause(why, trace)) {
+            trace.emplace_back(id(), type(), label());
             return false;
+        }
     }
     return true;
 }
 
-bool ParallelAction::isAllowStop() const {
+bool ParallelAction::isAllowStop(Reason &why, Trace &trace) const {
     for (auto child : children_) {
-        if (child->isUnderway() && !child->isAllowStop())
+        if (child->isUnderway() && !child->isAllowStop(why, trace)) {
+            trace.emplace_back(id(), type(), label());
             return false;
+        }
     }
     return true;
 }
