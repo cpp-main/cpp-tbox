@@ -41,6 +41,7 @@ MODULES += flow
 MODULES += alarm
 MODULES += dbus
 MODULES += jsonrpc
+MODULES += planner
 
 ## 第三方库依赖
 THIRDPARTY += nlohmann
