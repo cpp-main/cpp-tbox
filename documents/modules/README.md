@@ -24,6 +24,7 @@ cpp-tbox is an event-driven C++ service application development library that pro
 | **util** | Utilities | Buffer/Json/serialization/UUID/Base64 and 17+ tools | [util.md](util.md) |
 | **mqtt** | MQTT client | MQTT protocol client with TLS and auto-reconnect | [mqtt.md](mqtt.md) |
 | **flow** | Flow control | Multi-level state machine and behavior tree | [flow.md](flow.md) |
+| **planner** | Planning | A* forward state-space planning with durative actions, concurrency and total-cost optimization | [planner.md](planner.md) |
 | **jsonrpc** | JSON-RPC | JSON-RPC 2.0 protocol implementation | [jsonrpc.md](jsonrpc.md) |
 | **trace** | Performance tracing | Function-level performance tracing and binary recording | [trace.md](trace.md) |
 | **crypto** | Encryption | MD5 message digest and AES encryption/decryption | [crypto.md](crypto.md) |

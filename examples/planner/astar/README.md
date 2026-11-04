@@ -24,13 +24,13 @@
 
 ## sweeper
 
-移植自 `behavior-planner/examples/sweeper_flash.cpp`，演示持续动作、并发资源、
-`Problem::invariant`、启发式搜索与进度回调。
+模拟一个具有扫地与拖地功能的机器人的工作规划。从机器人在充电桩上充电，到完成
+扫地 + 拖地任务后，再去补水、集尘、充电的一系列动作。
 
 ```bash
 rm -rf .build/examples/planner
 make ENABLE_ASAN=1 examples
-.build/examples/planner/astar/sweeper/sweeper
+.install/bin/examples/planner/astar/sweeper
 ```
 
 ## map_path
@@ -41,8 +41,21 @@ make ENABLE_ASAN=1 examples
 - `Objective::kTotalCost`：优先地形总代价最低，会绕开高代价地形。
 
 ```bash
-.build/examples/planner/astar/map_path/map_path
+.install/bin/examples/planner/astar/map_path
 ```
 
 预期输出中，`kMakespan` 的路径为 14 步、总代价 118；
 `kTotalCost` 的路径为 16 步、总代价 16。
+
+## game
+
+经营类游戏示例：通过采矿、伐木、采石、卖木材、买金属积累资源，升级基地、
+建造兵营并招募士兵，使用 `Objective::kMakespan` 求最短通关天数。
+
+```bash
+.install/bin/examples/planner/astar/game
+```
+
+当前模型下的最优完成天数为 16 天，最终状态为基地等级 2、农民 2、士兵 7、兵营 2。
+
+详细规则与状态说明见 [`game/README.md`](game/README.md)。

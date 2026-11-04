@@ -72,7 +72,7 @@ const int dust_start_max      = dust_box_cap - dust_per_sweep; //!< 尘盒 <= �
 //! 派生常量：充满电后最多能干几次（供启发式估算批次/导航下界）。
 const int max_sweeps_per_session = (battery_cap - work_start_battery) / sweep_battery_cost + 1; // 3
 const int max_mops_per_session   = (battery_cap - work_start_battery) / mop_battery_cost + 1;   // 4
-const int mops_per_fill         = water_level_max / mop_water_cost;                            // 5
+const int mops_per_fill          = water_level_max / mop_water_cost;                            // 5
 
 //! 机器人的状态
 struct RobotStatus : Status {
@@ -150,8 +150,7 @@ class RobotArena {
       std::uintptr_t p = reinterpret_cast<std::uintptr_t>(cur_);
       std::uintptr_t aligned = (p + align - 1) & ~(std::uintptr_t(align) - 1);
       if (!cur_ || aligned + size > reinterpret_cast<std::uintptr_t>(end_)) {
-        const std::size_t block_size =
-          size + align + 1024 * 1024;
+        const std::size_t block_size = size + align + 1024 * 1024;
         char* data = new char[block_size];
         blocks_.push_back(Block{data, block_size});
         cur_ = data;
@@ -171,8 +170,7 @@ class RobotArena {
 class RobotStatusFactory : public StatusFactory {
   public:
     Status* clone(const Status& src) override {
-      return arena_.make<RobotStatus>(
-          static_cast<const RobotStatus&>(src));
+      return arena_.make<RobotStatus>(static_cast<const RobotStatus&>(src));
     }
 
     //! 所有搜索状态都属于 arena，并在该工厂销毁时一起释放。
@@ -528,13 +526,11 @@ double sweeper_heuristic(const Status& s) {
   const int min_consumption = std::max(
       std::min(work_cost, std::max(0, r.battery - battery_floor)),   // 单段连续干活至少实耗
       min_per_sweep * rem_sweep + min_per_mop * rem_mop);            // 每动作至少实耗
-  const int min_charges =
-      (std::max(0, goal_battery - r.battery + min_consumption) + charge_gain - 1) / charge_gain;
+  const int min_charges = (std::max(0, goal_battery - r.battery + min_consumption) + charge_gain - 1) / charge_gain;
 
   // 集尘：目标尘盒==0，扫一次 +dust_per_sweep、尘盒上限 dust_box_cap，
   // 故至少 ceil((已有+将产)/dust_box_cap) 次。
-  const int min_collects =
-      (std::max(0, r.dust_box + dust_per_sweep * rem_sweep) + dust_box_cap - 1) / dust_box_cap;
+  const int min_collects = (std::max(0, r.dust_box + dust_per_sweep * rem_sweep) + dust_box_cap - 1) / dust_box_cap;
 
   // 干活批次：电量干到 <work_start_battery 就得回桩充电，一批最多扫 max_sweeps_per_session 次
   // 或拖 max_mops_per_session 次。

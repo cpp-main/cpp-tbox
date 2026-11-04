@@ -24,6 +24,7 @@ cpp-tbox 是一个基于事件驱动的 C++ 服务应用开发库，提供完整
 | **util** | 工具集 | Buffer/Json/序列化/UUID/Base64 等 17+ 工具 | [util_CN.md](util_CN.md) |
 | **mqtt** | MQTT 客户端 | MQTT 协议客户端，支持 TLS 和自动重连 | [mqtt_CN.md](mqtt_CN.md) |
 | **flow** | 流程控制 | 多层级状态机与行为树 | [flow_CN.md](flow_CN.md) |
+| **planner** | 规划 | 基于 A* 的前向状态空间规划，支持持续动作、并发与总代价优化 | [planner_CN.md](planner_CN.md) |
 | **jsonrpc** | JSON-RPC | JSON-RPC 2.0 协议实现 | [jsonrpc_CN.md](jsonrpc_CN.md) |
 | **trace** | 性能追踪 | 函数级性能追踪与二进制记录 | [trace_CN.md](trace_CN.md) |
 | **crypto** | 加密 | MD5 消息摘要与 AES 加密解密 | [crypto_CN.md](crypto_CN.md) |
