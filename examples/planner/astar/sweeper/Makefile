@@ -24,5 +24,6 @@ EXE_NAME := ${PROJECT}
 CPP_SRC_FILES := sweeper.cpp
 
 CXXFLAGS := -DMODULE_ID='"$(EXE_NAME)"' $(CXXFLAGS)
+LDFLAGS += -ltbox_base -ldl
 
 include $(TOP_DIR)/mk/exe_common.mk

@@ -18,18 +18,15 @@
  * of the source tree.
  */
 
+#include <tbox/base/object_pool.hpp>
 #include <tbox/planner/astar/planner.hpp>
 
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
-#include <cstdint>
 #include <cstdlib>
 #include <iostream>
-#include <new>
 #include <sstream>
-#include <utility>
-#include <vector>
 
 /// 模拟家用扫拖机器人
 
@@ -123,61 +120,20 @@ struct RobotStatus : Status {
   }
 };
 
-//! 示例用的 per-plan arena。RobotStatus 只有 POD 字段，因此这里不需要逐个
-//! 调用派生类析构；arena 析构时直接释放底层 block。
-class RobotArena {
-  struct Block {
-    char* data;
-    std::size_t size;
-  };
-
-  public:
-    RobotArena() : cur_(nullptr), end_(nullptr) {}
-
-    ~RobotArena() {
-      for (std::size_t i = 0; i < blocks_.size(); ++i)
-        delete[] blocks_[i].data;
-    }
-
-    template <class T, class... Args>
-    T* make(Args&&... args) {
-      void* mem = allocate(sizeof(T), alignof(T));
-      return new (mem) T(std::forward<Args>(args)...);
-    }
-
-  private:
-    void* allocate(std::size_t size, std::size_t align) {
-      std::uintptr_t p = reinterpret_cast<std::uintptr_t>(cur_);
-      std::uintptr_t aligned = (p + align - 1) & ~(std::uintptr_t(align) - 1);
-      if (!cur_ || aligned + size > reinterpret_cast<std::uintptr_t>(end_)) {
-        const std::size_t block_size = size + align + 1024 * 1024;
-        char* data = new char[block_size];
-        blocks_.push_back(Block{data, block_size});
-        cur_ = data;
-        end_ = data + block_size;
-        p = reinterpret_cast<std::uintptr_t>(cur_);
-        aligned = (p + align - 1) & ~(std::uintptr_t(align) - 1);
-      }
-      cur_ = reinterpret_cast<char*>(aligned + size);
-      return reinterpret_cast<void*>(aligned);
-    }
-
-    std::vector<Block> blocks_;
-    char* cur_;
-    char* end_;
-};
-
+//! 搜索状态工厂：用对象池复用 RobotStatus 的内存，避免搜索过程中反复
+//! new/delete。destroy() 把状态归还到池中，工厂销毁时池会释放所有空闲块。
 class RobotStatusFactory : public StatusFactory {
   public:
     Status* clone(const Status& src) override {
-      return arena_.make<RobotStatus>(static_cast<const RobotStatus&>(src));
+      return pool_.alloc(static_cast<const RobotStatus&>(src));
     }
 
-    //! 所有搜索状态都属于 arena，并在该工厂销毁时一起释放。
-    void destroy(Status*) override {}
+    void destroy(Status* state) override {
+      pool_.free(static_cast<RobotStatus*>(state));
+    }
 
   private:
-    RobotArena arena_;
+    tbox::ObjectPool<RobotStatus> pool_;
 };
 
 std::string ToString(const Status &s) {
@@ -631,16 +587,9 @@ int main() {
               << " g=" << pr.g << " h=" << pr.h << " f=" << pr.f << '\n';
     return true;  // 返回 false 可立即中止搜索（Schedule::cancelled == true）
   };
+
   Schedule s = Planner{}.plan(p, opts);
   auto t1 = std::chrono::steady_clock::now();
-  std::cout << "plan time: "
-    << std::chrono::duration<double, std::milli>(t1 - t0).count()
-    << " ms\n";
-  std::cout << "final progress: expanded=" << last_progress.expanded
-            << " open=" << last_progress.open
-            << " closed=" << last_progress.closed
-            << " pruned=" << last_progress.pruned << '\n';
-
   if (!s.found) {
     if (s.cancelled)
       std::cout << "搜索被进度回调中止（Schedule::cancelled）。\n";
@@ -648,7 +597,6 @@ int main() {
     return 1;
   }
 
-  std::cout << "Optimal makespan: " << s.makespan << " s\n";
   for (const auto& step : s.steps) {
     std::cout << "  t=" << step.start << " .. " << step.end << "  "
       << step.action->name();
@@ -656,6 +604,15 @@ int main() {
       std::cout << "  ->  " << ToString(*step.after);
     std::cout << '\n';
   }
+
+  std::cout << "Optimal makespan: " << s.makespan << " s\n";
+  std::cout << "plan time: "
+    << std::chrono::duration<double, std::milli>(t1 - t0).count()
+    << " ms\n";
+  std::cout << "final progress: expanded=" << last_progress.expanded
+            << " open=" << last_progress.open
+            << " closed=" << last_progress.closed
+            << " pruned=" << last_progress.pruned << '\n';
 
   return 0;
 }
