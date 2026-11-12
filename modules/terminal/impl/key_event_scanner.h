@@ -40,6 +40,8 @@ namespace terminal {
  * - Alt+?:     1b ?
  * - Ctrl+Alt+?: c2 ?+0x20
  *
+ * - Printable: 0x20~0x7e，以及 0x80~0xff（UTF-8 多字节字符的各字节）
+ *
  * - MoveUp:    1b 5b 41
  * - MoveDown:  1b 5b 42
  * - MoveRight: 1b 5b 43

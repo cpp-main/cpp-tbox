@@ -59,6 +59,34 @@ TEST(KeyEventScanner, Printable)
     EXPECT_EQ(ks.result(), KeyEventScanner::Result::kPrintable);
 }
 
+TEST(KeyEventScanner, PrintableUtf8)
+{
+    //!< "你" 的 UTF-8 编码为 E4 BD A0
+    const uint8_t ni_hao[] = { 0xE4, 0xBD, 0xA0, 0xE5, 0xA5, 0xBD };
+    KeyEventScanner ks;
+    for (auto byte : ni_hao) {
+        ks.start();
+        EXPECT_EQ(ks.next(byte), KeyEventScanner::Status::kEnsure);
+        EXPECT_EQ(ks.result(), KeyEventScanner::Result::kPrintable);
+    }
+
+    //!< "é" 的 UTF-8 编码为 C3 A9（首字节非 0xC2，应作为可打印字符）
+    ks.start();
+    EXPECT_EQ(ks.next(0xC3), KeyEventScanner::Status::kEnsure);
+    EXPECT_EQ(ks.result(), KeyEventScanner::Result::kPrintable);
+    ks.start();
+    EXPECT_EQ(ks.next(0xA9), KeyEventScanner::Status::kEnsure);
+    EXPECT_EQ(ks.result(), KeyEventScanner::Result::kPrintable);
+
+    //!< "😀" 的 UTF-8 编码为 F0 9F 98 80（四字节）
+    const uint8_t emoji[] = { 0xF0, 0x9F, 0x98, 0x80 };
+    for (auto byte : emoji) {
+        ks.start();
+        EXPECT_EQ(ks.next(byte), KeyEventScanner::Status::kEnsure);
+        EXPECT_EQ(ks.result(), KeyEventScanner::Result::kPrintable);
+    }
+}
+
 TEST(KeyEventScanner, Tab)
 {
     KeyEventScanner ks;
