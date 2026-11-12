@@ -27,6 +27,7 @@ LIB_VERSION_Z = 2
 HEAD_FILES = \
 	pid_file.h \
 	string.h \
+	utf8.h \
 	fs.h \
 	argument_parser.h \
 	split_cmdline.h \
@@ -49,6 +50,7 @@ HEAD_FILES = \
 CPP_SRC_FILES = \
 	pid_file.cpp \
 	string.cpp \
+	utf8.cpp \
 	fs.cpp \
 	argument_parser.cpp \
 	split_cmdline.cpp \
@@ -74,6 +76,7 @@ TEST_CPP_SRC_FILES = \
 	$(CPP_SRC_FILES) \
 	pid_file_test.cpp \
 	string_test.cpp \
+	utf8_test.cpp \
 	fs_test.cpp \
 	argument_parser_test.cpp \
 	split_cmdline_test.cpp \

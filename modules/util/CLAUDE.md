@@ -16,6 +16,7 @@
 | `argument_parser.h` | 命令行参数解析（`-h`、`--help`、`--level=6`） |
 | `split_cmdline.h` | 拆分命令行字串为参数数组 |
 | `string.h` | `string::Split()` / `SplitBySpace()` 等字符串操作 |
+| `utf8.h` | UTF-8 辅助函数（`CharLen()` / `PrevCharPos()` / `CharWidth()` / `StrWidth()` / `IsCharComplete()`） |
 | `string_to.h` | `StringTo()` 将字串解析为 bool/int/double 等 |
 | `fs.h` | 文件系统操作（`FileType`、目录遍历、文件读写等） |
 | `json.h` | JSON 字段读取工具（`Get`/`GetField`/`Load`） |
