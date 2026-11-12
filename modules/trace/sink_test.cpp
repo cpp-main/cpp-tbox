@@ -22,6 +22,10 @@
 #include <sys/syscall.h>
 #include <thread>
 
+#include <cstring>
+#include <limits>
+#include <vector>
+
 #include <tbox/base/log.h>
 #include <tbox/base/log_output.h>
 #include <tbox/util/fs.h>
@@ -32,6 +36,57 @@
 
 namespace tbox {
 namespace trace {
+
+namespace {
+
+class TestableSink : public Sink {
+  public:
+    using Sink::CheckPacketSize;
+    using Sink::RecordHeader;
+    using Sink::onBackendRecvData;
+};
+
+}
+
+TEST(Sink, CheckPacketSize) {
+    size_t packet_size = 0;
+    const size_t header_size = sizeof(TestableSink::RecordHeader);
+    const size_t max_packet_size = 1024;
+    const size_t max_payload_size = max_packet_size - header_size;
+
+    EXPECT_TRUE(TestableSink::CheckPacketSize(1, 1, packet_size));
+    EXPECT_EQ(packet_size, header_size + 2);
+
+    EXPECT_TRUE(TestableSink::CheckPacketSize(max_payload_size, 0, packet_size));
+    EXPECT_EQ(packet_size, max_packet_size);
+
+    EXPECT_FALSE(TestableSink::CheckPacketSize(max_payload_size + 1, 0, packet_size));
+    EXPECT_FALSE(TestableSink::CheckPacketSize(0, max_payload_size + 1, packet_size));
+
+    const size_t max_size = std::numeric_limits<size_t>::max();
+    EXPECT_FALSE(TestableSink::CheckPacketSize(max_size, 1, packet_size));
+    EXPECT_FALSE(TestableSink::CheckPacketSize(1, max_size, packet_size));
+    EXPECT_FALSE(TestableSink::CheckPacketSize(max_size, max_size, packet_size));
+}
+
+TEST(SinkDeathTest, RejectOversizedHeader) {
+    const std::string path_prefix = "/tmp/cpp-tbox-test/trace-sink-invalid";
+
+    EXPECT_DEATH({
+        TestableSink sink;
+        sink.setPathPrefix(path_prefix);
+
+        TestableSink::RecordHeader header = {};
+        header.name_size = 2048;
+        header.module_size = 1;
+
+        std::vector<uint8_t> packet(sizeof(header) + 1);
+        std::memcpy(packet.data(), &header, sizeof(header));
+        sink.onBackendRecvData(packet.data(), packet.size());
+    }, "");
+
+    util::fs::RemoveDirectory("/tmp/cpp-tbox-test");
+}
 
 TEST(Sink, Base) {
   std::string path_prefix = "/tmp/cpp-tbox-test/trace-sink";
