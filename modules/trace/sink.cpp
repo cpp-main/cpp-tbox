@@ -47,6 +47,8 @@ void CommitRecordFunc(const char *name, const char *module, uint32_t line,
 #define ENDLINE "\n"
 
 namespace {
+const size_t kMaxPacketSize = 102400; //! 最大包大小，100KB
+
 std::string GetLocalDateTimeStr()
 {
     char timestamp[16]; //! 固定长度16B，"20220414_071023"
@@ -180,7 +182,6 @@ void Sink::commitRecord(const char *name, const char *module, uint32_t line, uin
 
 bool Sink::CheckPacketSize(size_t name_size, size_t module_size, size_t &packet_size)
 {
-    const size_t kMaxPacketSize = 1024;
     static_assert(kMaxPacketSize > sizeof(RecordHeader), "max packet size is too small");
 
     if (name_size > kMaxPacketSize || module_size > kMaxPacketSize)
@@ -216,8 +217,8 @@ void Sink::onBackendRecvData(const void *data, size_t size)
 
         size_t packet_size = 0;
         if (!CheckPacketSize(header.name_size, header.module_size, packet_size)) {
-            LogFatal("invalid trace packet header, name_size:%zu, module_size:%zu",
-                     header.name_size, header.module_size);
+            LogFatal("invalid trace packet header, name_size:%zu, module_size:%zu, limit_size:%zu",
+                     header.name_size, header.module_size, kMaxPacketSize);
             std::abort();
         }
 

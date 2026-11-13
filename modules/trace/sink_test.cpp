@@ -39,6 +39,9 @@ namespace trace {
 
 namespace {
 
+//! 与 sink.cpp 中的 kMaxPacketSize 保持一致
+const size_t kMaxPacketSize = 102400;
+
 class TestableSink : public Sink {
   public:
     using Sink::CheckPacketSize;
@@ -51,7 +54,7 @@ class TestableSink : public Sink {
 TEST(Sink, CheckPacketSize) {
     size_t packet_size = 0;
     const size_t header_size = sizeof(TestableSink::RecordHeader);
-    const size_t max_packet_size = 1024;
+    const size_t max_packet_size = kMaxPacketSize;
     const size_t max_payload_size = max_packet_size - header_size;
 
     EXPECT_TRUE(TestableSink::CheckPacketSize(1, 1, packet_size));
@@ -77,7 +80,7 @@ TEST(SinkDeathTest, RejectOversizedHeader) {
         sink.setPathPrefix(path_prefix);
 
         TestableSink::RecordHeader header = {};
-        header.name_size = 2048;
+        header.name_size = kMaxPacketSize + 1;
         header.module_size = 1;
 
         std::vector<uint8_t> packet(sizeof(header) + 1);
