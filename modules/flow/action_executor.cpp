@@ -66,7 +66,7 @@ bool ActionExecutor::cancelCurrent() {
 
   auto &action_deque = action_deque_array_.at(curr_action_deque_index_);
   auto item = action_deque.front();
-  item.action->stop();
+  item.action->forceStop();
   delete item.action;
   action_deque.pop_front();
   schedule();
@@ -95,7 +95,7 @@ void ActionExecutor::cancelAll() {
   for (auto &action_deque : action_deque_array_) {
     if (!action_deque.empty()) {
       auto action_item = action_deque.front();
-      action_item.action->stop();
+      action_item.action->forceStop();
     }
   }
 }
@@ -127,7 +127,7 @@ void ActionExecutor::schedule() {
     //! 如果高优先级的队列比当前队列优先级还高，则要先暂停当前队列头部的动作
     if (curr_action_deque_index_ != -1 &&
         ready_deque_index < curr_action_deque_index_) {
-      action_deque_array_.at(curr_action_deque_index_).front().action->pause();
+      action_deque_array_.at(curr_action_deque_index_).front().action->forcePause();
     }
 
     auto &ready_deque = action_deque_array_.at(ready_deque_index);
@@ -152,13 +152,13 @@ void ActionExecutor::schedule() {
         }
 
       //! 被暂停了的，要恢复
-      } else if (item.action->state() == Action::State::kPause) {
+      } else if (item.action->state() == Action::State::kPaused) {
         curr_action_deque_index_ = ready_deque_index;
         item.action->resume();
 
       //! 已完成了的，要删除
       } else if (item.action->state() == Action::State::kFinished ||
-                 item.action->state() == Action::State::kStoped) {
+                 item.action->state() == Action::State::kStopped) {
         ready_deque.pop_front();
         delete item.action;
         curr_action_deque_index_ = -1;

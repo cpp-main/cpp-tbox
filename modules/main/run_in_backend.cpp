@@ -140,14 +140,17 @@ bool Start(int argc, char **argv)
     FillAppDefaultConfig(js_conf);
     apps.fillDefaultConfig(js_conf);
 
-    if (!args_parser.parse(argc, argv))
+    if (!args_parser.parse(argc, argv)) {
+        End();
         return false;
+    }
 
     std::string pid_filename;
     util::json::GetField(js_conf, "pid_file", pid_filename);
     if (!pid_filename.empty()) {
         if (!_runtime->pid_file.lock(pid_filename)) {
             std::cerr << "Warn: another process is running, exit" << std::endl;
+            End();
             return false;
         }
     }
@@ -173,27 +176,38 @@ bool Start(int argc, char **argv)
             std::this_thread::sleep_for(std::chrono::seconds(1));
     };
 
-    if (ctx.initialize(argv[0], js_conf, args, &apps)) {
-        if (apps.initialize(js_conf)) {
-            if (ctx.start()) {  //! 启动所有应用
-                if (apps.start()) {
-                    _runtime->thread = std::thread(RunInBackend);
-                    return true;
-                } else {
-                    LogErr("App start fail");
-                }
-                ctx.stop();
-            } else {
-                LogErr("Ctx start fail");
-            }
-            apps.cleanup();
-        } else {
-            LogErr("Apps init fail");
-        }
-        ctx.cleanup();
-    } else {
+    if (!ctx.initialize(argv[0], js_conf, args, &apps)) {
         LogErr("Context init fail");
+        goto cleanup_log;
     }
+
+    if (!apps.initialize(js_conf)) {
+        LogErr("Apps init fail");
+        goto cleanup_ctx;
+    }
+
+    if (!ctx.start()) {
+        LogErr("Ctx start fail");
+        goto cleanup_apps;
+    }
+
+    if (!apps.start()) {
+        LogErr("App start fail");
+        goto stop_ctx;
+    }
+
+    _runtime->thread = std::thread(RunInBackend);
+    return true;
+
+    //! 失败的处理
+stop_ctx:
+    ctx.stop();
+cleanup_apps:
+    apps.cleanup();
+cleanup_ctx:
+    ctx.cleanup();
+cleanup_log:
+    log.cleanup();
 
     End();
     return false;

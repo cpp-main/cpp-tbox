@@ -33,6 +33,16 @@ Module::Module(const std::string &name, Context &ctx) :
 
 Module::~Module()
 {
+    //! 强制清理所有子模块，不依赖状态检查
+    //! 这确保即使状态异常，子模块也能被正确清理
+    for (auto iter = children_.rbegin(); iter != children_.rend(); ++iter) {
+        auto child = iter->module_ptr;
+        if (child->state_ != State::kNone) {
+            child->stop();
+            child->cleanup();
+        }
+    }
+
     cleanup();
 
     for (const auto &item : children_)
@@ -119,11 +129,18 @@ bool Module::initialize(const Json &js_parent)
         return false;
     }
 
+    size_t init_success_count = 0;
     for (const auto &item : children_) {
         if (!item.module_ptr->initialize(js_this) && item.required) {
             LogErr("required module `%s' initialize() fail", item.module_ptr->name().c_str());
+            //! 回滚已初始化的子模块
+            for (size_t i = 0; i < init_success_count; ++i) {
+                children_[i].module_ptr->cleanup();
+            }
+            onCleanup();
             return false;
         }
+        ++init_success_count;
     }
 
     state_ = State::kInited;
@@ -142,11 +159,18 @@ bool Module::start()
         return false;
     }
 
+    size_t start_success_count = 0;
     for (const auto &item : children_) {
         if (!item.module_ptr->start() && item.required) {
             LogErr("required module `%s' start() fail", item.module_ptr->name().c_str());
+            //! 回滚已启动的子模块
+            for (size_t i = 0; i < start_success_count; ++i) {
+                children_[i].module_ptr->stop();
+            }
+            onStop();
             return false;
         }
+        ++start_success_count;
     }
 
     state_ = State::kRunning;

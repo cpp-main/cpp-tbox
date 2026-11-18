@@ -48,6 +48,9 @@ class ParallelAction : public AssembleAction {
     virtual int addChild(Action *action) override;
     virtual bool isReady() const override;
 
+    virtual bool isAllowPause(Reason &why, Trace &trace) const override;
+    virtual bool isAllowStop(Reason &why, Trace &trace) const override;
+
     inline void setMode(Mode mode) { mode_ = mode; }
 
     using FinishedChildren = std::map<int, bool>;
@@ -58,8 +61,10 @@ class ParallelAction : public AssembleAction {
 
   protected:
     virtual void onStart() override;
-    virtual void onStop() override;
-    virtual void onPause() override;
+    virtual void onForceStop() override;
+    virtual void onRequestStop() override;
+    virtual void onForcePause() override;
+    virtual void onRequestPause() override;
     virtual void onResume() override;
     virtual void onReset() override;
 
@@ -69,12 +74,21 @@ class ParallelAction : public AssembleAction {
 
     void onChildFinished(int index, bool is_succ);
     void onChildBlocked(int index, const Reason &why, const Trace &trace);
+    void onChildStopped();
+    void onChildPaused();
 
   private:
     Mode mode_;
     std::vector<Action*> children_;
 
     FinishedChildren finished_children_;
+    int stop_pending_count_ = 0;
+    int pause_pending_count_ = 0;
+
+    bool is_block_pending_ = false;   //!< 等待其它子动作暂停后，再上报 block
+    Reason block_reason_;
+    Trace block_trace_;
+    bool is_finish_pending_ = false;  //!< 等待其它子动作停止后，再上报 finish
 };
 
 }

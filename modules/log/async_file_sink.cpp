@@ -99,10 +99,20 @@ void AsyncFileSink::flush()
     if (pid_ == 0 || !checkAndCreateLogFile())
         return;
 
-    auto wsize = ::write(fd_, cache_.data(), cache_.size());
-    if (wsize != static_cast<ssize_t>(cache_.size())) {
-        cerr << "Err: write file error." << endl;
-        return;
+    //! 处理 EINTR 和部分写入，确保完整写入
+    size_t total_written = 0;
+    while (total_written < cache_.size()) {
+        ssize_t wsize = ::write(fd_, cache_.data() + total_written, cache_.size() - total_written);
+        if (wsize < 0) {
+            if (errno == EINTR) {
+                //! 被信号中断，继续重试
+                continue;
+            }
+            //! 其他错误
+            cerr << "Err: write file error, errno:" << errno << '(' << strerror(errno) << ')' << endl;
+            return;
+        }
+        total_written += wsize;
     }
 
     total_write_size_ += cache_.size();

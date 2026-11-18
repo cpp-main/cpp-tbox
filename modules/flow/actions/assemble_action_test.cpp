@@ -50,7 +50,7 @@ TEST(AssembleAction, FinalCallbackOnStop) {
     bool is_invoked = false;
     action.setFinalCallback([&] { is_invoked = true; });
     action.start();
-    action.stop();
+    action.forceStop();
 
     EXPECT_TRUE(is_invoked);
 }

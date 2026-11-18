@@ -23,6 +23,7 @@
 
 #include <tbox/base/log.h>
 #include <tbox/util/string.h>
+#include <tbox/util/utf8.h>
 
 #include "session_context.h"
 #include "dir_node.h"
@@ -49,16 +50,25 @@ void Terminal::Impl::onChar(SessionContext *s, char ch)
         s->curr_input.insert(s->cursor_pos, 1, ch);
     s->cursor_pos++;
 
+    //! 找到刚插入字节所属字符的起始位置
+    size_t char_start = s->cursor_pos - 1;
+    while (char_start > 0 && (static_cast<uint8_t>(s->curr_input[char_start]) & 0xC0) == 0x80) {
+        --char_start;
+    }
+
+    //! UTF-8 多字节字符需等到最后一个字节到达后再回显，否则终端会渲染出乱码
+    if (!util::utf8::IsCharComplete(s->curr_input, char_start))
+        return;
+
     if (s->options & kEnableEcho) {
-        s->wp_conn->send(s->token, ch);
+        s->wp_conn->send(s->token, s->curr_input.substr(char_start, s->cursor_pos - char_start));
 
-        ostringstream oss;
-        oss << s->curr_input.substr(s->cursor_pos)
-            << string((s->curr_input.size() - s->cursor_pos), '\b');
-
-        auto refresh_str = oss.str();
-        if (!refresh_str.empty())
-            s->wp_conn->send(s->token, refresh_str);
+        auto suffix = s->curr_input.substr(s->cursor_pos);
+        if (!suffix.empty()) {
+            ostringstream oss;
+            oss << suffix << string(util::utf8::StrWidth(suffix), '\b');
+            s->wp_conn->send(s->token, oss.str());
+        }
     }
 }
 
@@ -85,17 +95,19 @@ void Terminal::Impl::onBackspaceKey(SessionContext *s)
     if (s->cursor_pos == 0)
         return;
 
-    if (s->cursor_pos == s->curr_input.size())
-        s->curr_input.pop_back();
-    else
-        s->curr_input.erase((s->cursor_pos - 1), 1);
-
-    s->cursor_pos--;
+    //! 按 UTF-8 字符整体删除，避免中文被删掉一半而变成非法序列
+    const size_t prev_pos = util::utf8::PrevCharPos(s->curr_input, s->cursor_pos);
+    const int del_width = util::utf8::StrWidth(s->curr_input.substr(prev_pos, s->cursor_pos - prev_pos));
+    s->curr_input.erase(prev_pos, s->cursor_pos - prev_pos);
+    s->cursor_pos = prev_pos;
 
     if (s->options & kEnableEcho) {
+        auto suffix = s->curr_input.substr(s->cursor_pos);
+        const int suffix_width = util::utf8::StrWidth(suffix);
+
         ostringstream oss;
-        oss << '\b' << s->curr_input.substr(s->cursor_pos) << ' '
-            << string((s->curr_input.size() - s->cursor_pos + 1), '\b');
+        oss << string(del_width, '\b') << suffix << string(del_width, ' ')
+            << string(suffix_width + del_width, '\b');
 
         s->wp_conn->send(s->token, oss.str());
     }
@@ -106,12 +118,18 @@ void Terminal::Impl::onDeleteKey(SessionContext *s)
     if (s->cursor_pos >= s->curr_input.size())
         return;
 
-    s->curr_input.erase((s->cursor_pos), 1);
+    //! 按 UTF-8 字符整体删除
+    const size_t del_len = util::utf8::CharLen(s->curr_input, s->cursor_pos);
+    const int del_width = util::utf8::StrWidth(s->curr_input.substr(s->cursor_pos, del_len));
+    s->curr_input.erase(s->cursor_pos, del_len);
 
     if (s->options & kEnableEcho) {
+        auto suffix = s->curr_input.substr(s->cursor_pos);
+        const int suffix_width = util::utf8::StrWidth(suffix);
+
         ostringstream oss;
-        oss << s->curr_input.substr(s->cursor_pos) << ' '
-            << string((s->curr_input.size() - s->cursor_pos + 1), '\b');
+        oss << suffix << string(del_width, ' ')
+            << string(suffix_width + del_width, '\b');
 
         s->wp_conn->send(s->token, oss.str());
     }
@@ -241,13 +259,12 @@ void Terminal::Impl::onTabKey(SessionContext *s)
 
         s->wp_conn->send(s->token, completion);
 
-        ostringstream oss;
-        oss << s->curr_input.substr(s->cursor_pos)
-            << string((s->curr_input.size() - s->cursor_pos), '\b');
-
-        auto refresh_str = oss.str();
-        if (!refresh_str.empty())
-            s->wp_conn->send(s->token, refresh_str);
+        auto suffix = s->curr_input.substr(s->cursor_pos);
+        if (!suffix.empty()) {
+            ostringstream oss;
+            oss << suffix << string(util::utf8::StrWidth(suffix), '\b');
+            s->wp_conn->send(s->token, oss.str());
+        }
 
     } else {
         {
@@ -273,7 +290,7 @@ void Terminal::Impl::onTabKey(SessionContext *s)
 
             ostringstream oss;
             oss << s->curr_input
-                << string((s->curr_input.size() - s->cursor_pos), '\b');
+                << string(util::utf8::StrWidth(s->curr_input.substr(s->cursor_pos)), '\b');
 
             auto refresh_str = oss.str();
             if (!refresh_str.empty())
@@ -285,13 +302,20 @@ void Terminal::Impl::onTabKey(SessionContext *s)
 namespace {
 void CleanupInput(SessionContext *s)
 {
+    //! 先将光标移动到行尾（按字符的显示宽度移动）
     while (s->cursor_pos < s->curr_input.size()) {
-        s->wp_conn->send(s->token, MOVE_RIGHT_KEY);
-        s->cursor_pos++;
+        const int width = util::utf8::CharWidth(s->curr_input, s->cursor_pos);
+        for (int i = 0; i < width; ++i)
+            s->wp_conn->send(s->token, MOVE_RIGHT_KEY);
+        s->cursor_pos += util::utf8::CharLen(s->curr_input, s->cursor_pos);
     }
 
-    while (s->cursor_pos--)
+    //! 再用退格逐列擦除整行
+    int width = util::utf8::StrWidth(s->curr_input);
+    while (width-- > 0)
         s->wp_conn->send(s->token, "\b \b");
+
+    s->cursor_pos = 0;
 }
 }
 
@@ -333,8 +357,13 @@ void Terminal::Impl::onMoveLeftKey(SessionContext *s)
     if (s->cursor_pos == 0)
         return;
 
-    s->cursor_pos--;
-    s->wp_conn->send(s->token, MOVE_LEFT_KEY);
+    //! 按 UTF-8 字符整体左移，全角字符需要移动两列
+    const size_t prev_pos = util::utf8::PrevCharPos(s->curr_input, s->cursor_pos);
+    const int width = util::utf8::StrWidth(s->curr_input.substr(prev_pos, s->cursor_pos - prev_pos));
+    for (int i = 0; i < width; ++i)
+        s->wp_conn->send(s->token, MOVE_LEFT_KEY);
+
+    s->cursor_pos = prev_pos;
 }
 
 void Terminal::Impl::onMoveRightKey(SessionContext *s)
@@ -342,23 +371,34 @@ void Terminal::Impl::onMoveRightKey(SessionContext *s)
     if (s->cursor_pos >= s->curr_input.size())
         return;
 
-    s->cursor_pos++;
-    s->wp_conn->send(s->token, MOVE_RIGHT_KEY);
+    //! 按 UTF-8 字符整体右移，全角字符需要移动两列
+    const int width = util::utf8::CharWidth(s->curr_input, s->cursor_pos);
+    for (int i = 0; i < width; ++i)
+        s->wp_conn->send(s->token, MOVE_RIGHT_KEY);
+
+    s->cursor_pos += util::utf8::CharLen(s->curr_input, s->cursor_pos);
 }
 
 void Terminal::Impl::onHomeKey(SessionContext *s)
 {
     while (s->cursor_pos != 0) {
-        s->wp_conn->send(s->token, MOVE_LEFT_KEY);
-        s->cursor_pos--;
+        const size_t prev_pos = util::utf8::PrevCharPos(s->curr_input, s->cursor_pos);
+        const int width = util::utf8::StrWidth(s->curr_input.substr(prev_pos, s->cursor_pos - prev_pos));
+        for (int i = 0; i < width; ++i)
+            s->wp_conn->send(s->token, MOVE_LEFT_KEY);
+
+        s->cursor_pos = prev_pos;
     }
 }
 
 void Terminal::Impl::onEndKey(SessionContext *s)
 {
     while (s->cursor_pos < s->curr_input.size()) {
-        s->wp_conn->send(s->token, MOVE_RIGHT_KEY);
-        s->cursor_pos++;
+        const int width = util::utf8::CharWidth(s->curr_input, s->cursor_pos);
+        for (int i = 0; i < width; ++i)
+            s->wp_conn->send(s->token, MOVE_RIGHT_KEY);
+
+        s->cursor_pos += util::utf8::CharLen(s->curr_input, s->cursor_pos);
     }
 }
 

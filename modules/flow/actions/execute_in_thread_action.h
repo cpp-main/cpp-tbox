@@ -39,15 +39,20 @@ class ExecuteInThreadAction : public Action {
     inline void setFunc(Func &&func) { func_ = std::move(func); }
 
     virtual bool isReady() const { return bool(func_); }
+    virtual bool isAllowPause(Reason &why, Trace &trace) const;
+    virtual bool isAllowStop(Reason &why, Trace &trace) const;
 
   protected:
     virtual void onStart() override;
-    virtual void onStop() override;
-    virtual void onPause() override;
+    virtual void onForceStop() override;
+    virtual void onRequestStop() override;
+    virtual void onForcePause() override;
+    virtual void onRequestPause() override;
     virtual void onResume() override;
     virtual void onReset() override;
-
     virtual void toJson(Json &js) const override;
+
+    bool isAllowCancel(Reason &why, Trace &trace) const;
 
   private:
     LifetimeTag ltt_;

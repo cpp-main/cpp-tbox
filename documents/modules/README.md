@@ -17,12 +17,14 @@ cpp-tbox is an event-driven C++ service application development library that pro
 | **network** | Network communication | TCP/UDP/UART communication and byte stream abstraction | [network.md](network.md) |
 | **terminal** | Interactive terminal | Runtime command interaction, similar to Bash shell | [terminal.md](terminal.md) |
 | **log** | Log channels | File/stdout/syslog and other log outputs | [log.md](log.md) |
-| **http** | HTTP service | Express-style HTTP server and middleware | [http.md](http.md) |
+| **http** | HTTP service | Express-style HTTP server/client, middleware, and SSE (Server-Sent Events) | [http.md](http.md) |
+| **websocket** | WebSocket service | WebSocket server/client, RFC 6455, HTTP middleware-based | [websocket.md](websocket.md) |
 | **coroutine** | Coroutine | Coroutine scheduler and Channel/Mutex helper components | [coroutine.md](coroutine.md) |
 | **alarm** | Timer alarm | Cron/Oneshot/Weekly/Workday timers | [alarm.md](alarm.md) |
 | **util** | Utilities | Buffer/Json/serialization/UUID/Base64 and 17+ tools | [util.md](util.md) |
 | **mqtt** | MQTT client | MQTT protocol client with TLS and auto-reconnect | [mqtt.md](mqtt.md) |
 | **flow** | Flow control | Multi-level state machine and behavior tree | [flow.md](flow.md) |
+| **planner** | Planning | A* forward state-space planning with durative actions, concurrency and total-cost optimization | [planner.md](planner.md) |
 | **jsonrpc** | JSON-RPC | JSON-RPC 2.0 protocol implementation | [jsonrpc.md](jsonrpc.md) |
 | **trace** | Performance tracing | Function-level performance tracing and binary recording | [trace.md](trace.md) |
 | **crypto** | Encryption | MD5 message digest and AES encryption/decryption | [crypto.md](crypto.md) |

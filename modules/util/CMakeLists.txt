@@ -32,6 +32,7 @@ set(TBOX_LIBRARY_NAME tbox_util)
 set(TBOX_UTIL_HEADERS
     pid_file.h
     string.h
+    utf8.h
     fs.h
     argument_parser.h
     split_cmdline.h
@@ -55,6 +56,7 @@ set(TBOX_UTIL_HEADERS
 set(TBOX_UTIL_SOURCES
     pid_file.cpp
     string.cpp
+    utf8.cpp
     fs.cpp
     argument_parser.cpp
     split_cmdline.cpp
@@ -78,6 +80,7 @@ set(TBOX_UTIL_SOURCES
 set(TBOX_UTIL_TEST_SOURCES
     pid_file_test.cpp
     string_test.cpp
+    utf8_test.cpp
     fs_test.cpp
     argument_parser_test.cpp
     split_cmdline_test.cpp

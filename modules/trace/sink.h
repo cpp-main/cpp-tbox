@@ -113,6 +113,9 @@ class Sink {
     void onBackendRecvRecord(const RecordHeader &record, const char *name, const char *module,
                              std::vector<uint8_t> &write_cache);
 
+    //! 校验包头长度并计算完整包大小，避免损坏数据造成 size_t 溢出
+    static bool CheckPacketSize(size_t name_size, size_t module_size, size_t &packet_size);
+
     bool checkAndWriteNames();
     bool checkAndWriteModules();
     bool checkAndWriteThreads();

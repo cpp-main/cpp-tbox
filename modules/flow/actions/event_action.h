@@ -35,12 +35,14 @@ class EventAction : public Action,
 
   protected:
     virtual void onStart() override;
-    virtual void onStop() override;
-    virtual void onPause() override;
+    virtual void onForceStop() override;
+    virtual void onForcePause() override;
     virtual void onBlock(const Reason &why, const Trace &trace) override;
     virtual void onResume() override;
     virtual void onReset() override;
     virtual void onFinished(bool succ, const Reason &why, const Trace &trace) override;
+    virtual void onConfirmPaused() override;
+    virtual void onConfirmStopped() override;
 
   private:
     EventPublisher &pub_;

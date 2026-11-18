@@ -24,6 +24,23 @@
 namespace tbox {
 namespace terminal {
 
+namespace {
+/**
+ * 判断单个字节是否属于可打印内容
+ *
+ * 注意：不能直接使用 isprint()。它受 locale 影响，而本程序默认运行在 "C" locale 下，
+ * 会将 0x80 及以上的字节判定为不可打印。而 UTF-8 编码的中文等多字节字符，其每一
+ * 个字节都 >= 0x80，若按 isprint() 判断会被全部丢弃，导致中文无法输入。
+ *
+ * 这里将 0x80 以上的字节也视为可打印，交由上层按 UTF-8 字节流处理。
+ * 0x80~0xBF 在 UTF-8 中只会作为多字节字符的后续字节出现，不会与控制字符冲突。
+ */
+inline bool IsPrintableByte(uint8_t byte)
+{
+    return byte >= 0x80 || ::isprint(byte) != 0;
+}
+}
+
 void KeyEventScanner::start()
 {
     result_ = Result::kNone;
@@ -52,7 +69,7 @@ KeyEventScanner::Status KeyEventScanner::next(uint8_t byte)
         } else if (byte == 0xc2) {
             step_ = Step::kc2;
             return Status::kUnsure;
-        } else if (::isprint(byte)) {
+        } else if (IsPrintableByte(byte)) {
             result_ = Result::kPrintable;
             extra_ = byte;
             return Status::kEnsure;
@@ -75,7 +92,7 @@ KeyEventScanner::Status KeyEventScanner::next(uint8_t byte)
         } else if (byte == 0x4f) {
             step_ = Step::k1b4f;
             return Status::kUnsure;
-        } else if (::isprint(byte)) {
+        } else if (IsPrintableByte(byte)) {
             result_ = Result::kAltPlus;
             extra_ = byte;
             return Status::kEnsure;

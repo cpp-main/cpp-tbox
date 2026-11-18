@@ -36,11 +36,15 @@ class SleepAction : public Action {
     virtual ~SleepAction();
 
     virtual bool isReady() const { return true; }
+    virtual bool isAllowPause(Reason &, Trace &) const { return true; }
+    virtual bool isAllowStop(Reason &, Trace &) const { return true; }
 
   protected:
     virtual void onStart() override;
-    virtual void onStop() override;
-    virtual void onPause() override;
+    virtual void onForceStop() override;
+    virtual void onRequestStop() override;
+    virtual void onForcePause() override;
+    virtual void onRequestPause() override;
     virtual void onResume() override;
     virtual void onReset() override;
 

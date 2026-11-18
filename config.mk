@@ -25,6 +25,7 @@ MODULES += event
 MODULES += eventx
 MODULES += log
 MODULES += network
+MODULES += network_tls    ## 需要 TLS 时取消注释，不需要时注释掉即可，不链接 libssl/libcrypto
 MODULES += terminal
 MODULES += trace
 MODULES += coroutine
@@ -32,13 +33,15 @@ MODULES += main
 MODULES += run
 
 ## 非核心模块，请根据需要选择
+MODULES += crypto
 MODULES += http
+MODULES += websocket
 MODULES += mqtt
 MODULES += flow
 MODULES += alarm
-MODULES += crypto
 MODULES += dbus
 MODULES += jsonrpc
+MODULES += planner
 
 ## 第三方库依赖
 THIRDPARTY += nlohmann

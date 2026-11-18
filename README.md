@@ -109,9 +109,11 @@ It contains an event-driven behavior tree that can realize sequential, branching
 | run | It's an ELF. It loads one or more lib\*.so file which specified by parameter `-l xxx`, then run Modules in side |
 | mqtt | MQTT Client |
 | coroutine | coroutine function |
-| http | Implemented HTTP Server and Client modules on the basis of network |
+| http | Implemented HTTP Server and Client, middleware, and SSE (Server-Sent Events) modules on the basis of network |
+| websocket | WebSocket Server & Client modules based on HTTP middleware, RFC 6455 & RFC 7692 (permessage-deflate). Features: split Text/Binary callbacks with rvalue refs, fragmented send with configurable chunk size, fragmented receive with buffered decompression |
 | alarm | Realized 4 commonly used alarm clocks: CRON alarm clock, single alarm clock, weekly cycle alarm clock, weekday alarm clock |
 | flow | Contains multi-level state machine and behavior tree to solve the problem of action flow in asynchronous mode |
+| planner | A* forward state-space planning with durative actions, concurrency, resource constraints and total-cost optimization |
 | crypto | Implemented the commonly used AES and MD5 encryption and decryption calculations |
 | dbus | Implemented the function of integrating dbus into event to process transactions in a non-blocking manner |
 

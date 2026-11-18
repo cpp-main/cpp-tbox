@@ -27,10 +27,12 @@ LIB_VERSION_Z = 1
 HEAD_FILES = \
 	md5.h \
 	aes.h \
+	sha1.h \
 
 CPP_SRC_FILES = \
 	md5.cpp \
 	aes.cpp \
+	sha1.cpp \
 
 CXXFLAGS := -DMODULE_ID='"tbox.crypto"' $(CXXFLAGS)
 
@@ -38,6 +40,7 @@ TEST_CPP_SRC_FILES = \
 	$(CPP_SRC_FILES) \
 	md5_test.cpp \
 	aes_test.cpp \
+	sha1_test.cpp \
 
 TEST_LDFLAGS := $(LDFLAGS) -ltbox_util -ltbox_base -ldl
 

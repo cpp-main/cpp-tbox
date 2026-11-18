@@ -62,6 +62,7 @@ enum class StatusCode {
     kUnset,
 
     //! 正常
+    k101_SwitchingProtocols = 101,
     k200_OK = 200,
     k201_Created = 201,
     k202_Accepted = 202,
@@ -112,6 +113,12 @@ enum class StatusCode {
 
 std::string StatusCodeToString(StatusCode ver);
 StatusCode  StringToStatusCode(const std::string &str);
+
+//! 大小写不敏感地查找 header，返回迭代器（未找到则返回 headers.end()）
+Headers::const_iterator FindHeader(const Headers &headers, const std::string &key);
+
+//! 大小写不敏感地查找 header，返回值（空字符串表示未找到）
+std::string GetHeader(const Headers &headers, const std::string &key);
 
 }
 }

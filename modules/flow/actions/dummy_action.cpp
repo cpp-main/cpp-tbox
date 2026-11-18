@@ -28,16 +28,28 @@ void DummyAction::onStart() {
         start_cb_();
 }
 
-void DummyAction::onStop() {
-    if (stop_cb_)
-        stop_cb_();
-    Action::onStop();
+void DummyAction::onForceStop() {
+    if (force_stop_cb_)
+        force_stop_cb_();
+    Action::onForceStop();
 }
 
-void DummyAction::onPause() {
-    if (pause_cb_)
-        pause_cb_();
-    Action::onPause();
+void DummyAction::onRequestStop() {
+    Action::onRequestStop();
+    if (request_stop_cb_)
+        request_stop_cb_();
+}
+
+void DummyAction::onForcePause() {
+    if (force_pause_cb_)
+        force_pause_cb_();
+    Action::onForcePause();
+}
+
+void DummyAction::onRequestPause() {
+    Action::onRequestPause();
+    if (request_pause_cb_)
+        request_pause_cb_();
 }
 
 void DummyAction::onResume() {

@@ -22,6 +22,7 @@
 #include <unistd.h>
 #include <fcntl.h>
 
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 #include <sstream>
@@ -30,7 +31,6 @@
 #include <sys/syscall.h>
 #include <tbox/base/defines.h>
 #include <tbox/base/log.h>
-#include <tbox/base/assert.h>
 #include <tbox/util/fs.h>
 #include <tbox/util/string.h>
 #include <tbox/util/scalable_integer.h>
@@ -47,6 +47,8 @@ void CommitRecordFunc(const char *name, const char *module, uint32_t line,
 #define ENDLINE "\n"
 
 namespace {
+const size_t kMaxPacketSize = 102400; //! 最大包大小，100KB
+
 std::string GetLocalDateTimeStr()
 {
     char timestamp[16]; //! 固定长度16B，"20220414_071023"
@@ -178,6 +180,21 @@ void Sink::commitRecord(const char *name, const char *module, uint32_t line, uin
         LogNotice("trace commit cost > 100 ms, %lu us, %s at L%d", time_cost.count() / 1000, name, line);
 }
 
+bool Sink::CheckPacketSize(size_t name_size, size_t module_size, size_t &packet_size)
+{
+    static_assert(kMaxPacketSize > sizeof(RecordHeader), "max packet size is too small");
+
+    if (name_size > kMaxPacketSize || module_size > kMaxPacketSize)
+        return false;
+
+    const size_t payload_size = name_size + module_size;
+    if (payload_size > kMaxPacketSize - sizeof(RecordHeader))
+        return false;
+
+    packet_size = sizeof(RecordHeader) + payload_size;
+    return true;
+}
+
 void Sink::onBackendRecvData(const void *data, size_t size)
 {
     auto start_ts = std::chrono::steady_clock::now();
@@ -198,12 +215,16 @@ void Sink::onBackendRecvData(const void *data, size_t size)
         //     而是要先copy到header再使用？
         //! A: 因为直接指针引用会有对齐的问题。
 
-        auto packet_size = header.name_size + header.module_size + sizeof(header);
-        //! 如果长度不够，就跳过，等下一次
-        if (packet_size > buffer_.readableSize()) {
-            TBOX_ASSERT(packet_size < 1024); //! 正常不应该超过1K的，如果真超过了就是Bug
-            break;
+        size_t packet_size = 0;
+        if (!CheckPacketSize(header.name_size, header.module_size, packet_size)) {
+            LogFatal("invalid trace packet header, name_size:%zu, module_size:%zu, limit_size:%zu",
+                     header.name_size, header.module_size, kMaxPacketSize);
+            std::abort();
         }
+
+        //! 如果长度不够，就跳过，等下一次
+        if (packet_size > buffer_.readableSize())
+            break;
 
         buffer_.hasRead(sizeof(header));
 
