@@ -35,6 +35,7 @@ HEAD_FILES = \
 	async_pipe.h \
 	timestamp.h \
 	json.h \
+	json.hpp \
 	base64.h \
 	checksum.h \
 	crc.h \

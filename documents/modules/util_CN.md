@@ -16,6 +16,7 @@ util 模块提供了 17+ 个通用工具组件，涵盖数据处理、JSON 解�
 
 // JSON 工具
 #include <tbox/util/json.h>             //! JSON 解析与字段提取
+#include <tbox/util/json.hpp>           //! JSON 容器模板（vector/map）与错误码
 #include <tbox/util/json_deep_loader.h> //! JSON 深度加载（支持 __include__）
 
 // 序列化
@@ -91,6 +92,21 @@ bool Get(const Json &js, int &value);
 bool Get(const Json &js, std::string &value);
 bool GetField(const Json &js, "field_name", int &value);
 bool GetField(const Json &js, "field_name", std::string &value);
+
+//! 容器：JSON 数组 -> std::vector<T>，JSON 对象 -> std::map<std::string, T>
+//! （需 #include <tbox/util/json.hpp>）
+std::vector<int> ids;
+bool ok = GetField(js, "ids", ids);
+std::map<std::string, int> limits;
+ok = GetField(js, "limits", limits);
+std::vector<std::map<std::string, int>> blocks;
+ok = GetField(js, "blocks", blocks);          //! 支持嵌套容器
+
+//! 通过带 ErrorCode& 的重载获取失败原因
+ErrorCode ec;
+if (!GetField(js, "port", port, ec))
+    LogWarn("read port fail: %s", ToString(ec));
+//! ec: kOk / kFieldNotFound / kTypeMismatch / kElementTypeMismatch
 
 //! 检查字段类型
 bool HasObjectField(const Json &js, "field");
@@ -225,6 +241,8 @@ pid_file.enable();
 3. **Serializer 字节序**：注意大小端对齐，默认大端（网络协议常用）
 4. **ArgumentParser.get()**：调用 opt_value.get() 后，解析器不会将该值误认为参数项
 5. **DeepLoader 防重复**：同一文件不能被 include 两次，会抛 DuplicateIncludeError
+6. **JSON 错误码**：原有 Get/GetField 重载保持不变；额外传入 `ErrorCode &` 参数即可获知失败原因（字段不存在 / 类型不匹配 / 元素类型不匹配）
+7. **json.hpp 为独立头文件**：读取 `std::vector<T>` / `std::map<std::string, T>` 需 `#include <tbox/util/json.hpp>`；`json.h` 保持只依赖前向声明
 
 ## 相关模块
 

@@ -39,10 +39,12 @@ int ActionJsonToGraphviz(const Json &js, std::ostringstream &oss)
     int id = 0;
     std::string type, state, result;
 
-    if (!util::json::GetField(js, "id", id) ||
-        !util::json::GetField(js, "type", type) ||
-        !util::json::GetField(js, "state", state) ||
-        !util::json::GetField(js, "result", result)) {
+    util::json::ErrorCode ec;
+    if (!util::json::GetField(js, "id", id, ec) ||
+        !util::json::GetField(js, "type", type, ec) ||
+        !util::json::GetField(js, "state", state, ec) ||
+        !util::json::GetField(js, "result", result, ec)) {
+        LogWarn("action json is invalid: %s", util::json::ToString(ec));
         return 0;
     }
 
@@ -135,9 +137,12 @@ void StateMachineJsonToGraphviz(const Json &js, std::ostringstream &oss, int &sm
     int curr_state = -1;
     int curr_sm_id = ++sm_id_alloc;
 
-    if (!util::json::GetField(js, "init_state", init_state) ||
-        !util::json::GetField(js, "term_state", term_state))
+    util::json::ErrorCode ec;
+    if (!util::json::GetField(js, "init_state", init_state, ec) ||
+        !util::json::GetField(js, "term_state", term_state, ec)) {
+        LogWarn("state machine json is invalid: %s", util::json::ToString(ec));
         return;
+    }
 
     util::json::GetField(js, "curr_state", curr_state);
 
@@ -154,9 +159,11 @@ void StateMachineJsonToGraphviz(const Json &js, std::ostringstream &oss, int &sm
     for (auto &js_state : js_state_array) {
         int state_id = 0;
         std::string label;
-        if (!util::json::GetField(js_state, "id", state_id) ||
-            !util::json::GetField(js_state, "label", label))
+        if (!util::json::GetField(js_state, "id", state_id, ec) ||
+            !util::json::GetField(js_state, "label", label, ec)) {
+            LogWarn("state json is invalid: %s", util::json::ToString(ec));
             continue;
+        }
 
         const char *curr_state_color = "orange";
 
@@ -185,10 +192,12 @@ void StateMachineJsonToGraphviz(const Json &js, std::ostringstream &oss, int &sm
                 int event_id = 0;
                 int next_state_id = 0;
                 std::string label;
-                if (!util::json::GetField(js_route, "event_id", event_id) ||
-                    !util::json::GetField(js_route, "next_state_id", next_state_id) ||
-                    !util::json::GetField(js_route, "label", label))
+                if (!util::json::GetField(js_route, "event_id", event_id, ec) ||
+                    !util::json::GetField(js_route, "next_state_id", next_state_id, ec) ||
+                    !util::json::GetField(js_route, "label", label, ec)) {
+                    LogWarn("route json is invalid: %s", util::json::ToString(ec));
                     continue;
+                }
                 oss << "state_" << curr_sm_id << '_' << state_id << "->"
                     << "state_" << curr_sm_id << '_' << next_state_id
                     << R"( [)";

@@ -175,8 +175,13 @@ void Proto::onRecvJson(const Json &js) const
     if (js.is_object()) {
 
         std::string version;
-        if (!util::json::GetField(js, "jsonrpc", version) || version != "2.0") {
-            LogNotice("no jsonrpc field, or version not match");
+        util::json::ErrorCode ec;
+        if (!util::json::GetField(js, "jsonrpc", version, ec)) {
+            LogNotice("no jsonrpc field: %s", util::json::ToString(ec));
+            return;
+        }
+        if (version != "2.0") {
+            LogNotice("jsonrpc version not match: %s", version.c_str());
             return;
         }
 
@@ -200,8 +205,9 @@ void Proto::onRecvJson(const Json &js) const
 void Proto::handleAsMethod(const Json &js) const
 {
     std::string method;
-    if (!util::json::GetField(js, "method", method)) {
-        LogNotice("method type not string");
+    util::json::ErrorCode ec;
+    if (!util::json::GetField(js, "method", method, ec)) {
+        LogNotice("method is invalid: %s", util::json::ToString(ec));
         return;
     }
 
@@ -209,16 +215,16 @@ void Proto::handleAsMethod(const Json &js) const
 
     if (id_type_ == IdType::kInt) {
         int id = 0;
-        if (js.contains("id") && !util::json::GetField(js, "id", id)) {
-            LogNotice("id type not int");
+        if (js.contains("id") && !util::json::GetField(js, "id", id, ec)) {
+            LogNotice("id is not int: %s", util::json::ToString(ec));
             return;
         }
         recv_request_int_cb_(id, method, js_params);
 
     } else if (id_type_ == IdType::kString) {
         std::string id;
-        if (js.contains("id") && !util::json::GetField(js, "id", id)) {
-            LogNotice("id type not string");
+        if (js.contains("id") && !util::json::GetField(js, "id", id, ec)) {
+            LogNotice("id is not string: %s", util::json::ToString(ec));
             return;
         }
         recv_request_str_cb_(id, method, js_params);
@@ -237,19 +243,20 @@ void Proto::handleAsResult(const Json &js) const
 
     Response response;
     response.js_result = std::move(js["result"]);
+    util::json::ErrorCode ec;
 
     if (id_type_ == IdType::kInt) {
         int id = 0;
-        if (!util::json::GetField(js, "id", id)) {
-            LogNotice("id type not int in respond");
+        if (!util::json::GetField(js, "id", id, ec)) {
+            LogNotice("id is not int in respond: %s", util::json::ToString(ec));
             return;
         }
         recv_respond_int_cb_(id, response);
 
     } else if (id_type_ == IdType::kString) {
         std::string id;
-        if (!util::json::GetField(js, "id", id)) {
-            LogNotice("id type not string in respond");
+        if (!util::json::GetField(js, "id", id, ec)) {
+            LogNotice("id is not string in respond: %s", util::json::ToString(ec));
             return;
         }
         recv_respond_str_cb_(id, response);
@@ -262,10 +269,11 @@ void Proto::handleAsResult(const Json &js) const
 void Proto::handleAsError(const Json &js) const
 {
     Response response;
+    util::json::ErrorCode ec;
 
     auto &js_error = js["error"];
-    if (!util::json::GetField(js_error, "code", response.error.code)) {
-        LogNotice("no code field in error");
+    if (!util::json::GetField(js_error, "code", response.error.code, ec)) {
+        LogNotice("no code field in error: %s", util::json::ToString(ec));
         return;
     }
     util::json::GetField(js_error, "message", response.error.message);
@@ -279,16 +287,16 @@ void Proto::handleAsError(const Json &js) const
 
     if (id_type_ == IdType::kInt) {
         int id = 0;
-        if (js.contains("id") && !util::json::GetField(js, "id", id)) {
-            LogNotice("id type not int in error");
+        if (js.contains("id") && !util::json::GetField(js, "id", id, ec)) {
+            LogNotice("id is not int in error: %s", util::json::ToString(ec));
             return;
         }
         recv_respond_int_cb_(id, response);
 
     } else if (id_type_ == IdType::kString) {
         std::string id;
-        if (js.contains("id") && !util::json::GetField(js, "id", id)) {
-            LogNotice("id type not string in error");
+        if (js.contains("id") && !util::json::GetField(js, "id", id, ec)) {
+            LogNotice("id is not string in error: %s", util::json::ToString(ec));
             return;
         }
         recv_respond_str_cb_(id, response);

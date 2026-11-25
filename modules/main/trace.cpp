@@ -80,7 +80,8 @@ bool Trace::initialize(Context &ctx, const Json &cfg)
             auto &js_filter = js_trace.at("filter");
 
             std::string filter_strategy;
-            if (util::json::GetField(js_filter, "strategy", filter_strategy)) {
+            util::json::ErrorCode ec;
+            if (util::json::GetField(js_filter, "strategy", filter_strategy, ec)) {
                 if (filter_strategy == "permit") {
                     sink.setFilterStrategy(trace::Sink::FilterStrategy::kPermit);
                 } else if (filter_strategy == "reject") {
@@ -88,6 +89,8 @@ bool Trace::initialize(Context &ctx, const Json &cfg)
                 } else {
                     LogWarn("config 'trace.filter.strategy' field is invalid");
                 }
+            } else if (ec == util::json::ErrorCode::kTypeMismatch) {
+                LogWarn("config 'trace.filter.strategy' field is not string");
             }
 
             if (util::json::HasArrayField(js_filter, "exempts")) {
@@ -95,10 +98,10 @@ bool Trace::initialize(Context &ctx, const Json &cfg)
                 trace::Sink::ExemptSet exempt_set;
                 for (auto &js_item : js_exempts) {
                     std::string module;
-                    if (util::json::Get(js_item, module))
+                    if (util::json::Get(js_item, module, ec))
                         exempt_set.insert(module);
                     else
-                        LogWarn("config 'trace.filter.exempts' item is invalid");
+                        LogWarn("config 'trace.filter.exempts' item is invalid: %s", util::json::ToString(ec));
                 }
                 sink.setFilterExemptSet(exempt_set);
             }

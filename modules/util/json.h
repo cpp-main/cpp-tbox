@@ -27,27 +27,48 @@ namespace tbox {
 namespace util {
 namespace json {
 
+//! JSON 字段读取错误码
+enum class ErrorCode {
+    kOk = 0,               //!< 成功
+    kFieldNotFound,        //!< 字段不存在
+    kTypeMismatch,         //!< JSON 值类型与目标类型不匹配（含期望 object/array 但不是）
+    kElementTypeMismatch,  //!< 容器中存在元素/值类型不匹配
+};
+
+//! 错误码转字串，便于日志输出
+const char* ToString(ErrorCode ec) noexcept;
+
 //! true, false
 bool Get(const Json &js, bool &field_value);
+bool Get(const Json &js, bool &field_value, ErrorCode &error_code);
 //! 0, 2, 1234
 bool Get(const Json &js, unsigned int &field_value);
+bool Get(const Json &js, unsigned int &field_value, ErrorCode &error_code);
 //! -12, -1, 0, 2, 1234
 bool Get(const Json &js, int &field_value);
+bool Get(const Json &js, int &field_value, ErrorCode &error_code);
 //! -12.34, 0.0, 1, 22, -3, 12.34
 bool Get(const Json &js, double &field_value);
+bool Get(const Json &js, double &field_value, ErrorCode &error_code);
 //! "hello world"
 bool Get(const Json &js, std::string &field_value);
+bool Get(const Json &js, std::string &field_value, ErrorCode &error_code);
 
 //! true, false
 bool GetField(const Json &js, const std::string &field_name, bool &field_value);
+bool GetField(const Json &js, const std::string &field_name, bool &field_value, ErrorCode &error_code);
 //! 0, 2, 1234
 bool GetField(const Json &js, const std::string &field_name, unsigned int &field_value);
+bool GetField(const Json &js, const std::string &field_name, unsigned int &field_value, ErrorCode &error_code);
 //! -12, -1, 0, 2, 1234
 bool GetField(const Json &js, const std::string &field_name, int &field_value);
+bool GetField(const Json &js, const std::string &field_name, int &field_value, ErrorCode &error_code);
 //! -12.34, 0.0, 1, 22, -3, 12.34
 bool GetField(const Json &js, const std::string &field_name, double &field_value);
+bool GetField(const Json &js, const std::string &field_name, double &field_value, ErrorCode &error_code);
 //! "hello world"
 bool GetField(const Json &js, const std::string &field_name, std::string &field_value);
+bool GetField(const Json &js, const std::string &field_name, std::string &field_value, ErrorCode &error_code);
 
 //! 检查是否存在字段，且是对象
 bool HasObjectField(const Json &js, const std::string &field_name);

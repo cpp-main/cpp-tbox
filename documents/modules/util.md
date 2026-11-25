@@ -16,6 +16,7 @@ In C++ project development, you often need general-purpose utilities that are no
 
 // JSON utilities
 #include <tbox/util/json.h>             //! JSON parsing and field extraction
+#include <tbox/util/json.hpp>           //! JSON container templates (vector/map) and error codes
 #include <tbox/util/json_deep_loader.h> //! JSON deep loading (supports __include__)
 
 // Serialization
@@ -91,6 +92,21 @@ bool Get(const Json &js, int &value);
 bool Get(const Json &js, std::string &value);
 bool GetField(const Json &js, "field_name", int &value);
 bool GetField(const Json &js, "field_name", std::string &value);
+
+//! Containers: JSON array -> std::vector<T>, JSON object -> std::map<std::string, T>
+//! (include <tbox/util/json.hpp>)
+std::vector<int> ids;
+bool ok = GetField(js, "ids", ids);
+std::map<std::string, int> limits;
+ok = GetField(js, "limits", limits);
+std::vector<std::map<std::string, int>> blocks;
+ok = GetField(js, "blocks", blocks);          //! Nested containers are supported
+
+//! Get the failure reason via an ErrorCode& overload
+ErrorCode ec;
+if (!GetField(js, "port", port, ec))
+    LogWarn("read port fail: %s", ToString(ec));
+//! ec: kOk / kFieldNotFound / kTypeMismatch / kElementTypeMismatch
 
 //! Check field types
 bool HasObjectField(const Json &js, "field");
@@ -225,6 +241,8 @@ pid_file.enable();
 3. **Serializer byte order**: Pay attention to big/little endian alignment; default is big endian (commonly used for network protocols)
 4. **ArgumentParser.get()**: After calling opt_value.get(), the parser will not mistake the value for an argument item
 5. **DeepLoader duplicate prevention**: The same file cannot be included twice; it will throw DuplicateIncludeError
+6. **JSON error codes**: The existing Get/GetField overloads are unchanged; add an `ErrorCode &` argument to obtain the failure reason (field not found / type mismatch / element type mismatch)
+7. **json.hpp is opt-in**: Include `<tbox/util/json.hpp>` to read `std::vector<T>` / `std::map<std::string, T>`; `json.h` stays forward-declaration friendly
 
 ## Related Modules
 

@@ -29,78 +29,195 @@ namespace tbox {
 namespace util {
 namespace json {
 
+const char* ToString(ErrorCode ec) noexcept
+{
+    switch (ec) {
+        case ErrorCode::kOk:                  return "ok";
+        case ErrorCode::kFieldNotFound:       return "field not found";
+        case ErrorCode::kTypeMismatch:        return "type mismatch";
+        case ErrorCode::kElementTypeMismatch: return "element type mismatch";
+    }
+    return "unknown";
+}
+
 bool Get(const Json &js, bool &field_value)
 {
-    if (!js.is_boolean())
+    ErrorCode error_code;
+    return Get(js, field_value, error_code);
+}
+
+bool Get(const Json &js, bool &field_value, ErrorCode &error_code)
+{
+    if (!js.is_boolean()) {
+        error_code = ErrorCode::kTypeMismatch;
         return false;
+    }
     field_value = js.get<bool>();
+    error_code = ErrorCode::kOk;
     return true;
 }
 
-bool Get(const Json &js, unsigned int &field_value) {
-  if (!js.is_number_unsigned())
-      return false;
-  field_value = js.get<unsigned int>();
-  return true;
+bool Get(const Json &js, unsigned int &field_value)
+{
+    ErrorCode error_code;
+    return Get(js, field_value, error_code);
+}
+
+bool Get(const Json &js, unsigned int &field_value, ErrorCode &error_code)
+{
+    if (!js.is_number_unsigned()) {
+        error_code = ErrorCode::kTypeMismatch;
+        return false;
+    }
+    field_value = js.get<unsigned int>();
+    error_code = ErrorCode::kOk;
+    return true;
 }
 
 bool Get(const Json &js, double &field_value)
 {
-    if (!js.is_number())
+    ErrorCode error_code;
+    return Get(js, field_value, error_code);
+}
+
+bool Get(const Json &js, double &field_value, ErrorCode &error_code)
+{
+    if (!js.is_number()) {
+        error_code = ErrorCode::kTypeMismatch;
         return false;
+    }
     field_value = js.get<double>();
+    error_code = ErrorCode::kOk;
     return true;
 }
 
 bool Get(const Json &js, std::string &field_value)
 {
-    if (!js.is_string())
+    ErrorCode error_code;
+    return Get(js, field_value, error_code);
+}
+
+bool Get(const Json &js, std::string &field_value, ErrorCode &error_code)
+{
+    if (!js.is_string()) {
+        error_code = ErrorCode::kTypeMismatch;
         return false;
+    }
     field_value = js.get<std::string>();
+    error_code = ErrorCode::kOk;
     return true;
 }
 
-bool Get(const Json &js,int &field_value)
+bool Get(const Json &js, int &field_value)
 {
-    if (!js.is_number_integer())
+    ErrorCode error_code;
+    return Get(js, field_value, error_code);
+}
+
+bool Get(const Json &js, int &field_value, ErrorCode &error_code)
+{
+    if (!js.is_number_integer()) {
+        error_code = ErrorCode::kTypeMismatch;
         return false;
+    }
     field_value = js.get<int>();
+    error_code = ErrorCode::kOk;
     return true;
 }
 
 bool GetField(const Json &js, const std::string &field_name, bool &field_value)
 {
-    if (!js.contains(field_name))
+    ErrorCode error_code;
+    return GetField(js, field_name, field_value, error_code);
+}
+
+bool GetField(const Json &js, const std::string &field_name, bool &field_value, ErrorCode &error_code)
+{
+    if (!js.is_object()) {
+        error_code = ErrorCode::kTypeMismatch;
         return false;
-    return Get(js.at(field_name), field_value);
+    }
+    if (!js.contains(field_name)) {
+        error_code = ErrorCode::kFieldNotFound;
+        return false;
+    }
+    return Get(js.at(field_name), field_value, error_code);
 }
 
 bool GetField(const Json &js, const std::string &field_name, unsigned int &field_value)
 {
-    if (!js.contains(field_name))
+    ErrorCode error_code;
+    return GetField(js, field_name, field_value, error_code);
+}
+
+bool GetField(const Json &js, const std::string &field_name, unsigned int &field_value, ErrorCode &error_code)
+{
+    if (!js.is_object()) {
+        error_code = ErrorCode::kTypeMismatch;
         return false;
-    return Get(js.at(field_name), field_value);
+    }
+    if (!js.contains(field_name)) {
+        error_code = ErrorCode::kFieldNotFound;
+        return false;
+    }
+    return Get(js.at(field_name), field_value, error_code);
 }
 
 bool GetField(const Json &js, const std::string &field_name, int &field_value)
 {
-    if (!js.contains(field_name))
+    ErrorCode error_code;
+    return GetField(js, field_name, field_value, error_code);
+}
+
+bool GetField(const Json &js, const std::string &field_name, int &field_value, ErrorCode &error_code)
+{
+    if (!js.is_object()) {
+        error_code = ErrorCode::kTypeMismatch;
         return false;
-    return Get(js.at(field_name), field_value);
+    }
+    if (!js.contains(field_name)) {
+        error_code = ErrorCode::kFieldNotFound;
+        return false;
+    }
+    return Get(js.at(field_name), field_value, error_code);
 }
 
 bool GetField(const Json &js, const std::string &field_name, double &field_value)
 {
-    if (!js.contains(field_name))
+    ErrorCode error_code;
+    return GetField(js, field_name, field_value, error_code);
+}
+
+bool GetField(const Json &js, const std::string &field_name, double &field_value, ErrorCode &error_code)
+{
+    if (!js.is_object()) {
+        error_code = ErrorCode::kTypeMismatch;
         return false;
-    return Get(js.at(field_name), field_value);
+    }
+    if (!js.contains(field_name)) {
+        error_code = ErrorCode::kFieldNotFound;
+        return false;
+    }
+    return Get(js.at(field_name), field_value, error_code);
 }
 
 bool GetField(const Json &js, const std::string &field_name, std::string &field_value)
 {
-    if (!js.contains(field_name))
+    ErrorCode error_code;
+    return GetField(js, field_name, field_value, error_code);
+}
+
+bool GetField(const Json &js, const std::string &field_name, std::string &field_value, ErrorCode &error_code)
+{
+    if (!js.is_object()) {
+        error_code = ErrorCode::kTypeMismatch;
         return false;
-    return Get(js.at(field_name), field_value);
+    }
+    if (!js.contains(field_name)) {
+        error_code = ErrorCode::kFieldNotFound;
+        return false;
+    }
+    return Get(js.at(field_name), field_value, error_code);
 }
 
 bool HasObjectField(const Json &js, const std::string &field_name)

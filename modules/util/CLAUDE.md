@@ -19,7 +19,8 @@
 | `utf8.h` | UTF-8 辅助函数（`CharLen()` / `PrevCharPos()` / `CharWidth()` / `StrWidth()` / `IsCharComplete()`） |
 | `string_to.h` | `StringTo()` 将字串解析为 bool/int/double 等 |
 | `fs.h` | 文件系统操作（`FileType`、目录遍历、文件读写等） |
-| `json.h` | JSON 字段读取工具（`Get`/`GetField`/`Load`） |
+| `json.h` | JSON 字段读取工具（`Get`/`GetField`/`Load`），带 `ErrorCode` 错误码重载 |
+| `json.hpp` | `std::vector<T>` / `std::map<std::string,T>` 的 JSON 读取模板（可选包含） |
 | `json_deep_loader.h` | `DeepLoader` 支持 `__include__` 的 JSON 深度加载器 |
 | `variables.h` | `Variables` 变量对象（支持父子层级） |
 | `buffer.h` | `Buffer` 缓冲区（读写索引管理） |

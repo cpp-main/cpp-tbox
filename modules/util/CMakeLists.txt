@@ -40,6 +40,7 @@ set(TBOX_UTIL_HEADERS
     async_pipe.h
     timestamp.h
     json.h
+    json.hpp
     base64.h
     checksum.h
     crc.h

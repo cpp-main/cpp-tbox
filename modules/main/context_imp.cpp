@@ -211,9 +211,13 @@ bool ContextImp::initLoop(const Json &js)
 bool ContextImp::initThreadPool(const Json &js)
 {
     int thread_pool_min = 0, thread_pool_max = 0;
-    if (!util::json::GetField(js, "min", thread_pool_min) ||
-        !util::json::GetField(js, "max", thread_pool_max)) {
-        LogWarn("in cfg.thread_pool, min or max is not number");
+    util::json::ErrorCode ec;
+    if (!util::json::GetField(js, "min", thread_pool_min, ec)) {
+        LogWarn("in cfg.thread_pool, 'min' fail: %s", util::json::ToString(ec));
+        return false;
+    }
+    if (!util::json::GetField(js, "max", thread_pool_max, ec)) {
+        LogWarn("in cfg.thread_pool, 'max' fail: %s", util::json::ToString(ec));
         return false;
     }
 
@@ -226,9 +230,12 @@ bool ContextImp::initThreadPool(const Json &js)
 bool ContextImp::initTelnetd(const Json &js)
 {
     std::string telnetd_bind;
-    if (util::json::GetField(js, "bind", telnetd_bind)) {
+    util::json::ErrorCode ec;
+    if (util::json::GetField(js, "bind", telnetd_bind, ec)) {
       if (sp_telnetd_->initialize(telnetd_bind))
         telnetd_init_ok = true;
+    } else {
+        LogWarn("in cfg.telnetd, 'bind' fail: %s", util::json::ToString(ec));
     }
     return true;
 }
@@ -236,9 +243,12 @@ bool ContextImp::initTelnetd(const Json &js)
 bool ContextImp::initRpc(const Json &js)
 {
     std::string tcp_rpc_bind;
-    if (util::json::GetField(js, "bind", tcp_rpc_bind)) {
+    util::json::ErrorCode ec;
+    if (util::json::GetField(js, "bind", tcp_rpc_bind, ec)) {
         if (sp_tcp_rpc_->initialize(tcp_rpc_bind))
             tcp_rpc_init_ok = true;
+    } else {
+        LogWarn("in cfg.tcp_rpc, 'bind' fail: %s", util::json::ToString(ec));
     }
     return true;
 }
