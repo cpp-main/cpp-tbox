@@ -39,12 +39,23 @@ std::string IPAddress::toString() const
     return ip_str_buff;
 }
 
-IPAddress IPAddress::FromString(const std::string &ip_str) {
+IPAddress IPAddress::FromString(const std::string &ip_str)
+{
+    IPAddress address;
+    if (!FromString(ip_str, address))
+        throw FormatInvalid(ip_str);
+    return address;
+}
+
+bool IPAddress::FromString(const std::string &ip_str, IPAddress &address)
+{
     struct in_addr addr;
     auto ret = inet_aton(ip_str.c_str(), &addr);
-    if (ret == 0)
-        throw FormatInvalid(ip_str);
-    return IPAddress(addr.s_addr);
+    if (ret == 1) {
+        address = addr.s_addr;
+        return true;
+    }
+    return false;
 }
 
 IPAddress IPAddress::Any()

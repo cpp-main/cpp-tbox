@@ -21,9 +21,7 @@
 | `socket_fd.h` | `SocketFd` socket 文件描述符封装（继承 `util::Fd`） |
 | `sockaddr.h` | `SockAddr` 地址封装（IPv4 / Unix Local socket，`FromString`） |
 | `ip_address.h` | `IPAddress` IP 地址封装 |
-| `domain_name.h` | `DomainName` 域名封装 |
 | `net_if.h` | `GetNetIF()` 网卡信息查询 |
-| `dns_request.h` | `DnsRequest` 异步 DNS 查询（A/CNAME 记录） |
 
 ### TCP
 
@@ -53,7 +51,7 @@
 
 ## 测试
 
-- 测试文件：`buffered_fd_test.cpp`、`uart_test.cpp`、`ip_address_test.cpp`、`sockaddr_test.cpp`、`udp_socket_test.cpp`、`net_if_test.cpp`、`dns_request_test.cpp`
+- 测试文件：`buffered_fd_test.cpp`、`uart_test.cpp`、`ip_address_test.cpp`、`sockaddr_test.cpp`、`udp_socket_test.cpp`、`net_if_test.cpp`
 - 运行：`.build/network/test`
 
 ## 示例

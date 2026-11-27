@@ -23,12 +23,13 @@ In service-oriented programs, network communication is the most fundamental requ
 #include <tbox/network/sockaddr.h>        //! Address wrapper
 #include <tbox/network/socket_fd.h>       //! Socket fd
 #include <tbox/network/ip_address.h>      //! IP address
-#include <tbox/network/dns_request.h>     //! DNS request
-#include <tbox/network/domain_name.h>     //! Domain name resolution
 #include <tbox/network/net_if.h>          //! Network interface
 #include <tbox/network/stdio_stream.h>    //! Standard I/O stream
 #include <tbox/network/tls_config.h>      //! TLS configuration
 ```
+
+DNS-related interfaces have moved to the `dns` module:
+`<tbox/dns/dns.h>`, `<tbox/dns/types.h>`.
 
 ## Core Classes and Interfaces
 

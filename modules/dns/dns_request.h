@@ -17,55 +17,31 @@
  * project authors may be found in the CONTRIBUTORS.md file in the root
  * of the source tree.
  */
-#ifndef TBOX_NETWORK_DNS_REQUEST_H_20230207
-#define TBOX_NETWORK_DNS_REQUEST_H_20230207
+#ifndef TBOX_DNS_DNS_REQUEST_H_20230207
+#define TBOX_DNS_DNS_REQUEST_H_20230207
 
 #include <map>
+#include <string>
 #include <tbox/event/loop.h>
 #include <tbox/eventx/timeout_monitor.hpp>
+#include <tbox/network/ip_address.h>
+#include <tbox/network/udp_socket.h>
 
-#include "udp_socket.h"
-#include "domain_name.h"
+#include "types.h"
 
 namespace tbox {
-namespace network {
+namespace dns {
 
-/// DNS请求
+/// DNS请求（dns 模块内部使用）
 ///
-/// 用于发送DNS请求，支持并行发送多个DNS清求
+/// 用于发送DNS请求，支持并行发送多个DNS清求。
+/// 查询结果类型统一由 types.h 中的 Result 定义。
 class DnsRequest {
   public:
-    struct A {
-        uint32_t ttl;
-        IPAddress ip;
-    };
-
-    struct CNAME {
-        uint32_t ttl;
-        DomainName cname;
-    };
-
-    //! 查询结果
-    struct Result {
-        enum class Status {
-            kSuccess,           //!< 成功
-            /// 以下是错误状态
-            kDomainError,       //!< 域名错误
-            kAllDnsFail,        //!< 所有服务器都失败
-            kTimeout,           //!< 所有的DNS回复超时
-            kFail,              //!< 其它错误
-        };
-
-        Status status = Status::kSuccess;   //!< 结果状态
-        std::vector<A>      a_vec;      //!< A记录列表
-        std::vector<CNAME>  cname_vec;  //!< CNAME记录列表
-    };
-
-    using IPAddressVec  = std::vector<IPAddress>;
-
     /// 请求结束回调
     using Callback = std::function<void(const Result &result)>;
 
+    /// 请求ID；0 表示无效
     using ReqId = uint16_t;
 
   public:
@@ -78,7 +54,8 @@ class DnsRequest {
     void setDnsIPAddresses(const IPAddressVec &dns_ip_vec);
 
     /// 向DNS服务器发送查询请求
-    ReqId request(const DomainName &domain, const Callback &cb);
+    /// @return 请求ID；0 表示没有可用的DNS服务器
+    ReqId request(const std::string &domain, const Callback &cb);
 
     /// 取消当前的查询请求
     bool cancel(ReqId req_id);
@@ -93,7 +70,7 @@ class DnsRequest {
     };
 
     void init();
-    void onUdpRecv(const void *data_ptr, size_t data_size, const SockAddr &from);
+    void onUdpRecv(const void *data_ptr, size_t data_size, const network::SockAddr &from);
     void onRequestTimeout(ReqId req_id);
 
     void addRequest(ReqId req_id, const Callback &cb);
@@ -101,7 +78,7 @@ class DnsRequest {
     bool deleteRequest(ReqId req_id);
 
   private:
-    UdpSocket udp_;
+    network::UdpSocket udp_;
     eventx::TimeoutMonitor<ReqId> timeout_monitor_;
 
     IPAddressVec dns_ip_vec_;
@@ -113,4 +90,4 @@ class DnsRequest {
 }
 }
 
-#endif //TBOX_NETWORK_DNS_REQUEST_H_20230207
+#endif //TBOX_DNS_DNS_REQUEST_H_20230207

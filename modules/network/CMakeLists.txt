@@ -50,9 +50,7 @@ set(TBOX_NETWORK_HEADERS
     tcp_raw_factory.h
     tls_config.h
     tls_factory_entry.h
-    net_if.h
-    domain_name.h
-    dns_request.h)
+    net_if.h)
 
 set(TBOX_NETWORK_SOURCES
     buffered_fd.cpp
@@ -73,8 +71,7 @@ set(TBOX_NETWORK_SOURCES
     tcp_raw_factory.cpp
     tls_config.cpp
     tls_factory_entry.cpp
-    net_if.cpp
-    dns_request.cpp)
+    net_if.cpp)
 
 set(TBOX_NETWORK_TEST_SOURCES
     buffered_fd_test.cpp
@@ -82,8 +79,7 @@ set(TBOX_NETWORK_TEST_SOURCES
     ip_address_test.cpp
     sockaddr_test.cpp
     udp_socket_test.cpp
-    net_if_test.cpp
-    dns_request_test.cpp)
+    net_if_test.cpp)
 
 add_library(${TBOX_LIBRARY_NAME} ${TBOX_BUILD_LIB_TYPE} ${TBOX_NETWORK_SOURCES})
 add_library(tbox::${TBOX_LIBRARY_NAME} ALIAS ${TBOX_LIBRARY_NAME})

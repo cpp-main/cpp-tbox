@@ -72,7 +72,7 @@ If the module has already been built, you can run its test binary directly: `.bu
 - **coroutine** → depends on event (Scheduler, coroutine for sequential async flows)
 - **main** → depends on event+eventx+terminal+coroutine (Module lifecycle framework, Context provides loop/thread\_pool/timer\_pool/terminal/coroutine)
 - **run** → depends on main (ELF executable that loads lib\*.so modules via `-l` parameter)
-- **http/mqtt/flow/alarm/crypto/dbus/jsonrpc** → optional, depend on various core modules
+- **http/mqtt/mdns/flow/alarm/crypto/dbus/jsonrpc** → optional, depend on various core modules
 
 ### Module lifecycle
 Every `tbox::main::Module` follows: **construct → onInit() → onStart() → [running] → onStop() → onCleanup() → destruct**. Modules support parent-child composition via `add()`. Required children must succeed; optional children can fail without blocking the app.

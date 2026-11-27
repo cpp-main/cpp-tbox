@@ -24,6 +24,8 @@
 #include <tbox/event/loop.h>
 #include <tbox/event/timer_event.h>
 
+#include <string>
+
 using namespace tbox;
 using namespace tbox::event;
 using namespace tbox::network;
@@ -135,4 +137,83 @@ TEST(UdpSocket, echo_connect)
     sp_loop->runLoop();
 
     EXPECT_EQ(recv_count, 10000);
+}
+
+TEST(UdpSocket, reuse_address_and_port)
+{
+    UdpSocket udp_a;
+    UdpSocket udp_b;
+
+    ASSERT_TRUE(udp_a.setReuseAddress(true));
+    ASSERT_TRUE(udp_a.setReusePort(true));
+    ASSERT_TRUE(udp_b.setReuseAddress(true));
+    ASSERT_TRUE(udp_b.setReusePort(true));
+
+    SockAddr bind_addr(IPAddress::Any(), 53536);
+    EXPECT_TRUE(udp_a.bind(bind_addr));
+    EXPECT_TRUE(udp_b.bind(bind_addr));
+}
+
+TEST(UdpSocket, multicast_loopback)
+{
+    Loop *sp_loop = Loop::New();
+    SetScopeExitAction([sp_loop]{ delete sp_loop; });
+
+    const IPAddress group = IPAddress::FromString("224.0.0.251");
+    const SockAddr bind_addr(IPAddress::Any(), 53535);
+
+    UdpSocket recv_sock(sp_loop);
+    recv_sock.setReuseAddress(true);
+    recv_sock.setReusePort(true);
+    recv_sock.setRecvInfoEnable(true);
+    recv_sock.setReadBufferSize(2048);
+
+    if (!recv_sock.bind(bind_addr))
+        GTEST_SKIP() << "bind fail";
+    if (!recv_sock.joinMulticastGroup(group, "lo"))
+        GTEST_SKIP() << "join multicast group on lo fail";
+    recv_sock.setMulticastInterface("lo");
+    recv_sock.setMulticastLoop(true);
+
+    bool got = false;
+    UdpSocket::RecvInfo got_info;
+    std::string recv_data;
+    recv_sock.setRecvCallbackEx(
+        [&](const void *ptr, size_t size, const SockAddr &, const UdpSocket::RecvInfo &info) {
+            recv_data.assign(static_cast<const char *>(ptr), size);
+            got_info = info;
+            got = true;
+        }
+    );
+    recv_sock.enable();
+
+    UdpSocket send_sock;
+    send_sock.setMulticastInterface("lo");
+    send_sock.setMulticastLoop(true);
+    send_sock.send("hello-mdns", 10, SockAddr(group, 53535));
+
+    TimerEvent *sp_timer = sp_loop->newTimerEvent();
+    SetScopeExitAction([sp_timer]{ delete sp_timer; });
+
+    int check_times = 0;
+    sp_timer->initialize(std::chrono::milliseconds(10), Event::Mode::kPersist);
+    sp_timer->setCallback(
+        [&] {
+            if (got || ++check_times > 100) {
+                sp_timer->disable();
+                sp_loop->exitLoop();
+            }
+        }
+    );
+    sp_timer->enable();
+
+    sp_loop->runLoop();
+
+    recv_sock.disable();
+
+    if (!got)
+        GTEST_SKIP() << "loopback multicast is not delivered in this environment";
+
+    EXPECT_EQ(recv_data, "hello-mdns");
+    EXPECT_TRUE(got_info.is_multicast);
 }

@@ -158,6 +158,17 @@ bool SocketFd::setReuseAddress(bool enable)
     return setSocketOpt(SOL_SOCKET, SO_REUSEADDR, enable);
 }
 
+bool SocketFd::setReusePort(bool enable)
+{
+#ifdef SO_REUSEPORT
+    return setSocketOpt(SOL_SOCKET, SO_REUSEPORT, enable);
+#else
+    LogWarn("SO_REUSEPORT is not supported");
+    (void)enable;
+    return false;
+#endif
+}
+
 bool SocketFd::setBroadcast(bool enable)
 {
     return setSocketOpt(SOL_SOCKET, SO_BROADCAST, enable);

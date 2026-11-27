@@ -45,9 +45,7 @@ HEAD_FILES = \
 	tcp_raw_factory.h \
 	tls_config.h \
 	tls_factory_entry.h \
-	net_if.h \
-	domain_name.h \
-	dns_request.h \
+	net_if.h
 
 CPP_SRC_FILES = \
 	buffered_fd.cpp \
@@ -68,8 +66,7 @@ CPP_SRC_FILES = \
 	tcp_raw_factory.cpp \
 	tls_config.cpp \
 	tls_factory_entry.cpp \
-	net_if.cpp \
-	dns_request.cpp \
+	net_if.cpp
 
 CXXFLAGS := -DMODULE_ID='"tbox.network"' $(CXXFLAGS)
 
@@ -80,8 +77,7 @@ TEST_CPP_SRC_FILES = \
 	ip_address_test.cpp \
 	sockaddr_test.cpp \
 	udp_socket_test.cpp \
-	net_if_test.cpp \
-	dns_request_test.cpp \
+	net_if_test.cpp
 
 TEST_LDFLAGS := $(LDFLAGS) -ltbox_eventx -ltbox_event -ltbox_util -ltbox_base -ldl
 

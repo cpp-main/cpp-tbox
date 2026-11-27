@@ -30,11 +30,8 @@
 #include <tbox/util/string.h>
 #include <tbox/util/fs.h>
 
-#undef  MODULE_ID
-#define MODULE_ID "tbox.dns"
-
 namespace tbox {
-namespace network {
+namespace dns {
 
 namespace {
 
@@ -146,11 +143,11 @@ void DnsRequest::setDnsIPAddresses(const IPAddressVec &dns_ip_vec)
     dns_ip_vec_ = dns_ip_vec;
 }
 
-DnsRequest::ReqId DnsRequest::request(const DomainName &domain, const Callback &cb)
+DnsRequest::ReqId DnsRequest::request(const std::string &domain, const Callback &cb)
 {
     if (dns_ip_vec_.empty()) {
         LogWarn("dns srv ip not specify");
-        return false;
+        return 0;
     }
 
     ReqId req_id = ++req_id_alloc_;
@@ -171,7 +168,7 @@ DnsRequest::ReqId DnsRequest::request(const DomainName &domain, const Callback &
          << ns_count
          << ar_count;
 
-    AppendDomain(dump, domain.toString());
+    AppendDomain(dump, domain);
 
     uint16_t dns_type  = DNS_TYPE_A;
     uint16_t dns_class = DNS_CLASS_IN;
@@ -185,7 +182,7 @@ DnsRequest::ReqId DnsRequest::request(const DomainName &domain, const Callback &
 #endif
 
     for (auto &ip : dns_ip_vec_) {
-        SockAddr dns_srv(ip, 53);
+        network::SockAddr dns_srv(ip, 53);
         udp_.send(send_buff.data(), send_buff.size(), dns_srv);
     }
 
@@ -204,7 +201,7 @@ bool DnsRequest::isRunning(ReqId req_id) const
     return iter != requests_.end();
 }
 
-void DnsRequest::onUdpRecv(const void *data_ptr, size_t data_size, const SockAddr &from)
+void DnsRequest::onUdpRecv(const void *data_ptr, size_t data_size, const network::SockAddr &from)
 {
 #if 0
     std::string hex_str = util::string::RawDataToHexStr(data_ptr, data_size);
@@ -262,12 +259,12 @@ void DnsRequest::onUdpRecv(const void *data_ptr, size_t data_size, const SockAdd
                 auto old_endian = parser.setEndian(util::Endian::kLittle);
                 parser >> ip_value;
                 parser.setEndian(old_endian);
-                A a = { an_ttl, IPAddress(ip_value) };
+                A a = { an_ttl, network::IPAddress(ip_value) };
                 result.a_vec.push_back(a);
 
             } else if (an_type == DNS_TYPE_CNAME) {
                 std::string domain = FetchDomain(parser);
-                CNAME cname = { an_ttl, DomainName(domain) };
+                CNAME cname = { an_ttl, domain };
                 result.cname_vec.push_back(cname);
 
             } else {

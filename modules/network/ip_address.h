@@ -58,6 +58,15 @@ class IPAddress {
      */
     static IPAddress FromString(const std::string &ip_str);
 
+    /// 将字串转换成 IPAddress（不抛异常版本）
+    /**
+     * \param   ip_str      字串
+     * \param   address     输出参数，成功时写入解析结果；失败时保持原值不变
+     *
+     * \return  true 解析成功；false 字串格式不对
+     */
+    static bool FromString(const std::string &ip_str, IPAddress &address);
+
     static IPAddress Any();     //! 0.0.0.0
     static IPAddress Loop();    //! 127.0.0.1
 

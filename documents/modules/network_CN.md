@@ -23,12 +23,12 @@ network 模块基于 event 模块提供了 TCP/UDP/UART 通信能力，包括服
 #include <tbox/network/sockaddr.h>        //! 地址封装
 #include <tbox/network/socket_fd.h>       //! 套接字 fd
 #include <tbox/network/ip_address.h>      //! IP 地址
-#include <tbox/network/dns_request.h>     //! DNS 请求
-#include <tbox/network/domain_name.h>     //! 域名解析
 #include <tbox/network/net_if.h>          //! 网络接口
 #include <tbox/network/stdio_stream.h>    //! 标准 I/O 流
 #include <tbox/network/tls_config.h>      //! TLS 配置
 ```
+
+DNS 相关接口已迁移至 `dns` 模块：`<tbox/dns/dns.h>`、`<tbox/dns/types.h>`。
 
 ## 核心类与接口
 

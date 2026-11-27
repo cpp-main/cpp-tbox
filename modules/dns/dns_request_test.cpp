@@ -28,6 +28,7 @@ using namespace std;
 using namespace tbox;
 using namespace tbox::event;
 using namespace tbox::network;
+using namespace tbox::dns;
 
 const std::vector<IPAddress> dns_srv_ip_vec = {
     IPAddress::FromString("114.114.114.114"),
@@ -40,13 +41,13 @@ TEST(DnsRequest, request_baidu)
     LogOutput_Enable();
 
     Loop *sp_loop = Loop::New();
-    SetScopeExitAction([sp_loop]{ delete sp_loop; });
+    SetScopeExitAction([&] { CHECK_DELETE_RESET_OBJ(sp_loop); });
 
     bool tag = false;
     DnsRequest dns(sp_loop, dns_srv_ip_vec);
-    dns.request(DomainName("www.baidu.com"),
-        [&](const DnsRequest::Result &result) {
-            EXPECT_EQ(result.status, DnsRequest::Result::Status::kSuccess);
+    dns.request("www.baidu.com",
+        [&](const Result &result) {
+            EXPECT_EQ(result.status, Result::Status::kSuccess);
             EXPECT_NE(result.a_vec.size(), 0);
             tag = true;
 #if 0
@@ -54,7 +55,7 @@ TEST(DnsRequest, request_baidu)
             for (auto &a : result.a_vec)
                 cout << "A:" << a.ip.toString() << ", TTL:" << a.ttl << endl;
             for (auto &cname : result.cname_vec)
-                cout << "CNAME:" << cname.cname.toString() << ", TTL:" << cname.ttl << endl;
+                cout << "CNAME:" << cname.cname << ", TTL:" << cname.ttl << endl;
 #endif
         }
     );
@@ -71,13 +72,13 @@ TEST(DnsRequest, request_baidu_and_bing)
     LogOutput_Enable();
 
     Loop *sp_loop = Loop::New();
-    SetScopeExitAction([sp_loop]{ delete sp_loop; });
+    SetScopeExitAction([&] { CHECK_DELETE_RESET_OBJ(sp_loop); });
 
     bool baidu_tag = false;
     DnsRequest dns(sp_loop, dns_srv_ip_vec);
-    dns.request(DomainName("www.baidu.com"),
-        [&](const DnsRequest::Result &result) {
-            EXPECT_EQ(result.status, DnsRequest::Result::Status::kSuccess);
+    dns.request("www.baidu.com",
+        [&](const Result &result) {
+            EXPECT_EQ(result.status, Result::Status::kSuccess);
             EXPECT_NE(result.a_vec.size(), 0);
             baidu_tag = true;
 #if 0
@@ -85,14 +86,14 @@ TEST(DnsRequest, request_baidu_and_bing)
             for (auto &a : result.a_vec)
                 cout << "A:" << a.ip.toString() << ", TTL:" << a.ttl << endl;
             for (auto &cname : result.cname_vec)
-                cout << "CNAME:" << cname.cname.toString() << ", TTL:" << cname.ttl << endl;
+                cout << "CNAME:" << cname.cname << ", TTL:" << cname.ttl << endl;
 #endif
         }
     );
     bool bing_tag = false;
-    dns.request(DomainName("cn.bing.com"),
-        [&](const DnsRequest::Result &result) {
-            EXPECT_EQ(result.status, DnsRequest::Result::Status::kSuccess);
+    dns.request("cn.bing.com",
+        [&](const Result &result) {
+            EXPECT_EQ(result.status, Result::Status::kSuccess);
             EXPECT_NE(result.a_vec.size(), 0);
             bing_tag = true;
 #if 0
@@ -100,7 +101,7 @@ TEST(DnsRequest, request_baidu_and_bing)
             for (auto &a : result.a_vec)
                 cout << "A:" << a.ip.toString() << ", TTL:" << a.ttl << endl;
             for (auto &cname : result.cname_vec)
-                cout << "CNAME:" << cname.cname.toString() << ", TTL:" << cname.ttl << endl;
+                cout << "CNAME:" << cname.cname << ", TTL:" << cname.ttl << endl;
 #endif
         }
     );
@@ -119,20 +120,20 @@ TEST(DnsRequest, request_baidu_and_bing_cancel_baidu)
     LogOutput_Enable();
 
     Loop *sp_loop = Loop::New();
-    SetScopeExitAction([sp_loop]{ delete sp_loop; });
+    SetScopeExitAction([&] { CHECK_DELETE_RESET_OBJ(sp_loop); });
 
     bool baidu_tag = false;
     DnsRequest dns(sp_loop, dns_srv_ip_vec);
-    auto baidu_req_id = dns.request(DomainName("www.baidu.com"),
-        [&](const DnsRequest::Result &result) {
-            EXPECT_EQ(result.status, DnsRequest::Result::Status::kSuccess);
+    auto baidu_req_id = dns.request("www.baidu.com",
+        [&](const Result &result) {
+            EXPECT_EQ(result.status, Result::Status::kSuccess);
             baidu_tag = true;
         }
     );
     bool bing_tag = false;
-    dns.request(DomainName("cn.bing.com"),
-        [&](const DnsRequest::Result &result) {
-            EXPECT_EQ(result.status, DnsRequest::Result::Status::kSuccess);
+    dns.request("cn.bing.com",
+        [&](const Result &result) {
+            EXPECT_EQ(result.status, Result::Status::kSuccess);
             bing_tag = true;
         }
     );
@@ -154,13 +155,13 @@ TEST(DnsRequest, request_not_exist_domain)
     LogOutput_Enable();
 
     Loop *sp_loop = Loop::New();
-    SetScopeExitAction([sp_loop]{ delete sp_loop; });
+    SetScopeExitAction([&] { CHECK_DELETE_RESET_OBJ(sp_loop); });
 
     bool tag = false;
     DnsRequest dns(sp_loop, dns_srv_ip_vec);
-    dns.request(DomainName("wwww.this_domain_should_not_exist.com"),
-        [&](const DnsRequest::Result &result) {
-            EXPECT_EQ(result.status, DnsRequest::Result::Status::kDomainError);
+    dns.request("wwww.this_domain_should_not_exist.com",
+        [&](const Result &result) {
+            EXPECT_EQ(result.status, Result::Status::kDomainError);
             tag = true;
         }
     );
@@ -177,7 +178,7 @@ TEST(DnsRequest, timeout)
     LogOutput_Enable();
 
     Loop *sp_loop = Loop::New();
-    SetScopeExitAction([sp_loop]{ delete sp_loop; });
+    SetScopeExitAction([&] { CHECK_DELETE_RESET_OBJ(sp_loop); });
 
     const std::vector<IPAddress> invalid_dns_srv_ip_vec = {
         IPAddress::FromString("0.0.0.0")
@@ -185,9 +186,9 @@ TEST(DnsRequest, timeout)
 
     bool tag = false;
     DnsRequest dns(sp_loop, invalid_dns_srv_ip_vec);
-    dns.request(DomainName("www.baidu.com"),
-        [&tag](const DnsRequest::Result &result) {
-            EXPECT_EQ(result.status, DnsRequest::Result::Status::kTimeout);
+    dns.request("www.baidu.com",
+        [&tag](const Result &result) {
+            EXPECT_EQ(result.status, Result::Status::kTimeout);
             tag = true;
         }
     );
